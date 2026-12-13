@@ -22,8 +22,15 @@ jobs:
       - name: Build Android APK
         run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net11.0-android -c Release -p:AndroidPackageFormat=apk
 
+      - name: Rename APK to Zenova.apk
+        shell: pwsh
+        run: |
+          $apk = Get-ChildItem -Path "src/Zenova.Android/bin/Release/net11.0-android/publish" -Filter "*.apk" | Select-Object -First 1
+          if ($null -eq $apk) { throw "No APK file was generated." }
+          Rename-Item -Path $apk.FullName -NewName "Zenova.apk"
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zenova-android-apk
-          path: src/Zenova.Android/bin/Release/net11.0-android/publish/*.apk
+          name: Zenova-Android-APK
+          path: src/Zenova.Android/bin/Release/net11.0-android/publish/Zenova.apk
