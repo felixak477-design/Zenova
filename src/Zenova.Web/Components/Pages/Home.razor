@@ -1,7 +1,9 @@
 @page "/"
+@using Zenova.Web.Services
 @inject AuthAndProfileService AuthService
 @inject FeedAndThoughtService FeedService
 @inject MessagingAndSocialService SocialService
+@inject MediaUploadService UploadService
 
 <div class="container">
     <h2>Zenova</h2>
@@ -36,7 +38,15 @@
     else
     {
         <div class="card">
+            @if (!string.IsNullOrWhiteSpace(_currentUser.CoverPictureUrl))
+            {
+                <img src="@_currentUser.CoverPictureUrl" alt="Cover" style="width:100%; max-height:140px; object-fit:cover; border-radius:10px; margin-bottom:10px;" />
+            }
             <div>
+                @if (!string.IsNullOrWhiteSpace(_currentUser.ProfilePictureUrl))
+                {
+                    <img src="@_currentUser.ProfilePictureUrl" alt="Avatar" style="width:44px; height:44px; object-fit:cover; border-radius:999px; vertical-align:middle; margin-right:8px;" />
+                }
                 <strong>@_currentUser.FullName</strong> (@_currentUser.Email | @_currentUser.PhoneNumber)
                 <span class="badge">@(_currentUser.IsEmailVerified ? "Verified" : "Unverified")</span>
             </div>
@@ -77,7 +87,11 @@
             <div class="card">
                 <h4>Create Post</h4>
                 <input @bind="_postCaption" placeholder="Write a caption..." />
-                <input @bind="_postMediaUrl" placeholder="Photo or video URL" />
+
+                <label>Upload Photo or Video (or paste URL)</label>
+                <InputFile OnChange="OnPostMediaSelected" />
+                <input @bind="_postMediaUrl" placeholder="Or enter media URL..." />
+
                 <label><input type="checkbox" style="width:auto;" @bind="_postIsVideo" /> Is Video</label>
 
                 <label>Creative Filter</label>
@@ -112,13 +126,29 @@
             {
                 <div class="card">
                     <div><strong>@item.Caption</strong></div>
-                    @if (!string.IsNullOrEmpty(item.ThumbnailPreviewUrl))
+                    @if (!string.IsNullOrWhiteSpace(item.MediaUrl))
                     {
-                        <div><small>Preview (@(item.IsVideo ? "Video" : "Photo") | Filter: @item.AppliedFilter): @item.ThumbnailPreviewUrl</small></div>
+                        <div style="margin-top:8px;">
+                            @if (item.IsVideo)
+                            {
+                                <video src="@item.MediaUrl" controls style="width:100%; max-height:280px; border-radius:10px;"></video>
+                            }
+                            else
+                            {
+                                <img src="@item.MediaUrl" alt="Post preview" style="width:100%; max-height:280px; object-fit:cover; border-radius:10px;" />
+                            }
+                            <div><small>Filter: @item.AppliedFilter</small></div>
+                        </div>
                     }
                     @if (item.AttachedSong != null)
                     {
-                        <div><span class="badge">Song: @item.AttachedSong.Title - @item.AttachedSong.Artist</span></div>
+                        <div style="margin-top:6px;">
+                            <span class="badge">Song: @item.AttachedSong.Title - @item.AttachedSong.Artist</span>
+                            @if (!string.IsNullOrWhiteSpace(item.AttachedSong.AudioStreamUrl) && item.AttachedSong.AudioStreamUrl.StartsWith("/"))
+                            {
+                                <audio src="@item.AttachedSong.AudioStreamUrl" controls style="width:100%; margin-top:4px;"></audio>
+                            }
+                        </div>
                     }
                     <div style="margin-top:8px;">
                         <span class="badge">Views: @item.ViewerCount</span>
@@ -139,9 +169,17 @@
                 <h4>Private Chat & Calls (Strictly Visible to Participants)</h4>
                 <input @bind="_chatPeerId" placeholder="Recipient User ID" />
                 <input @bind="_chatBody" placeholder="Type a private message..." />
+
+                <label>Voice Note / Audio File (Optional)</label>
+                <InputFile OnChange="OnVoiceNoteSelected" accept="audio/*" />
+                @if (!string.IsNullOrWhiteSpace(_chatAudioUrl))
+                {
+                    <div><small>Attached voice note: @_chatAudioUrl</small></div>
+                }
+
                 <label><input type="checkbox" style="width:auto;" @bind="_chatViewOnce" /> View-Once Text</label>
-                <div style="display:flex; gap:8px;">
-                    <button @onclick="SendChat">Send Text</button>
+                <div style="display:flex; gap:8px; margin-top:6px;">
+                    <button @onclick="SendChat">Send Message</button>
                     <button class="secondary" @onclick="() => StartCall(CallMediaType.Voice)">Voice Call</button>
                     <button class="secondary" @onclick="() => StartCall(CallMediaType.Video)">Video Call</button>
                 </div>
@@ -151,8 +189,12 @@
                     <div style="margin-top:12px;">
                         @foreach (var m in SocialService.GetPrivateConversation(_currentUser.UserId, _chatPeerId))
                         {
-                            <div style="padding:6px 0; border-bottom:1px solid #2d2859;">
+                            <div style="padding:8px 0; border-bottom:1px solid #2d2859;">
                                 <strong>@(m.SenderId == _currentUser.UserId ? "You" : m.SenderId):</strong> @m.Body
+                                @if (!string.IsNullOrWhiteSpace(m.AudioNoteUrl))
+                                {
+                                    <audio src="@m.AudioNoteUrl" controls style="width:100%; margin-top:4px;"></audio>
+                                }
                                 @if (m.IsViewOnce && !m.HasBeenViewed)
                                 {
                                     <button class="secondary" @onclick="() => SocialService.OpenMessage(m.MessageId, _currentUser.UserId)">Open View-Once</button>
@@ -170,17 +212,20 @@
                 <label>Full Name</label>
                 <input @bind="_editName" />
 
-                <label>Profile Picture URL</label>
-                <input @bind="_editProfilePic" />
+                <label>Profile Picture Upload</label>
+                <InputFile OnChange="OnProfilePicSelected" accept="image/*" />
+                <input @bind="_editProfilePic" placeholder="Profile picture URL" />
 
-                <label>Cover Picture URL (Optional)</label>
-                <input @bind="_editCoverPic" />
+                <label>Cover Picture Upload (Optional)</label>
+                <InputFile OnChange="OnCoverPicSelected" accept="image/*" />
+                <input @bind="_editCoverPic" placeholder="Optional cover picture URL" />
 
                 <label>Date of Birth (Current: @_currentUser.DateOfBirth.ToString("yyyy-MM-dd"))</label>
                 <input type="date" @bind="_editDob" />
 
-                <label>ID Document Picture URL (Required to edit DOB)</label>
-                <input @bind="_editIdProofUrl" placeholder="https://.../id-card.jpg" />
+                <label>ID Document Picture (Required to edit DOB)</label>
+                <InputFile OnChange="OnIdProofSelected" accept="image/*" />
+                <input @bind="_editIdProofUrl" placeholder="ID document proof URL" />
 
                 <button @onclick="SaveProfile">Save Profile</button>
             </div>
@@ -225,6 +270,7 @@
     // Chat & Call fields
     private string _chatPeerId = string.Empty;
     private string _chatBody = string.Empty;
+    private string? _chatAudioUrl;
     private bool _chatViewOnce;
 
     // Profile edit fields
@@ -263,6 +309,58 @@
         _statusMessage = result.Message;
     }
 
+    private async Task OnPostMediaSelected(InputFileChangeEventArgs e)
+    {
+        var res = await UploadService.SaveUploadAsync(e.File, "posts");
+        _statusMessage = res.Message;
+        if (res.Ok && res.RelativeUrl != null)
+        {
+            _postMediaUrl = res.RelativeUrl;
+            string lower = res.RelativeUrl.ToLowerInvariant();
+            _postIsVideo = lower.EndsWith(".mp4") || lower.EndsWith(".mov") || lower.EndsWith(".webm");
+        }
+    }
+
+    private async Task OnVoiceNoteSelected(InputFileChangeEventArgs e)
+    {
+        var res = await UploadService.SaveUploadAsync(e.File, "voice-notes");
+        _statusMessage = res.Message;
+        if (res.Ok && res.RelativeUrl != null)
+        {
+            _chatAudioUrl = res.RelativeUrl;
+        }
+    }
+
+    private async Task OnProfilePicSelected(InputFileChangeEventArgs e)
+    {
+        var res = await UploadService.SaveUploadAsync(e.File, "avatars");
+        _statusMessage = res.Message;
+        if (res.Ok && res.RelativeUrl != null)
+        {
+            _editProfilePic = res.RelativeUrl;
+        }
+    }
+
+    private async Task OnCoverPicSelected(InputFileChangeEventArgs e)
+    {
+        var res = await UploadService.SaveUploadAsync(e.File, "covers");
+        _statusMessage = res.Message;
+        if (res.Ok && res.RelativeUrl != null)
+        {
+            _editCoverPic = res.RelativeUrl;
+        }
+    }
+
+    private async Task OnIdProofSelected(InputFileChangeEventArgs e)
+    {
+        var res = await UploadService.SaveUploadAsync(e.File, "id-proofs");
+        _statusMessage = res.Message;
+        if (res.Ok && res.RelativeUrl != null)
+        {
+            _editIdProofUrl = res.RelativeUrl;
+        }
+    }
+
     private void PostThought()
     {
         if (_currentUser == null || string.IsNullOrWhiteSpace(_thoughtText)) return;
@@ -296,9 +394,18 @@
 
     private void SendChat()
     {
-        if (_currentUser == null || string.IsNullOrWhiteSpace(_chatPeerId) || string.IsNullOrWhiteSpace(_chatBody)) return;
-        SocialService.SendPrivateMessage(_currentUser.UserId, _chatPeerId, _chatBody, isViewOnce: _chatViewOnce);
+        if (_currentUser == null || string.IsNullOrWhiteSpace(_chatPeerId)) return;
+        if (string.IsNullOrWhiteSpace(_chatBody) && string.IsNullOrWhiteSpace(_chatAudioUrl)) return;
+
+        SocialService.SendPrivateMessage(
+            _currentUser.UserId,
+            _chatPeerId,
+            _chatBody,
+            audioNoteUrl: _chatAudioUrl,
+            isViewOnce: _chatViewOnce);
+
         _chatBody = string.Empty;
+        _chatAudioUrl = null;
         _chatViewOnce = false;
     }
 
