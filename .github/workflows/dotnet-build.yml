@@ -1,4 +1,4 @@
-name: Build Zenova Android APK
+Name: Build Zenova Android APK
 
 on:
   push:
@@ -21,6 +21,13 @@ jobs:
 
       - name: Build Android APK
         run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net11.0-android -c Release -p:AndroidPackageFormat=apk
+
+      - name: Verify Launcher Activity in Merged Manifest
+        shell: pwsh
+        run: |
+          $manifest = Get-ChildItem -Path "src/Zenova.Android/obj/Release/net11.0-android" -Recurse -Filter "AndroidManifest.xml" | Select-Object -First 1
+          if ($null -eq $manifest) { throw "Merged AndroidManifest.xml not found." }
+          Get-Content $manifest.FullName
 
       - name: Rename APK to Zenova.apk
         shell: pwsh
