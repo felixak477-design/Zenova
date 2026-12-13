@@ -19,11 +19,8 @@ jobs:
       - name: Install MAUI Android Workload
         run: dotnet workload install maui-android
 
-      - name: Restore Android Project
-        run: dotnet restore src/Zenova.Android/Zenova.Android.csproj -f net11.0-android
-
       - name: Build Android APK
-        run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net11.0-android -c Release --no-restore -p:AndroidPackageFormat=apk
+        run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net11.0-android -c Release -p:AndroidPackageFormat=apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
