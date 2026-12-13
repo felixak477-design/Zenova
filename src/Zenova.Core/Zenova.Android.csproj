@@ -1,8 +1,7 @@
-
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0-android</TargetFramework>
+    <TargetFrameworks>net11.0-android</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>Zenova.Android</RootNamespace>
     <UseMaui>true</UseMaui>
