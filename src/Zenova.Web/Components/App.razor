@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>Zenova</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f0c29; color: #f4f4f8; margin: 0; padding: 16px; }
+        .container { max-width: 720px; margin: 0 auto; }
+        .card { background: #1c1938; border: 1px solid #322d63; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        button { background: #6c5ce7; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+        button.secondary { background: #2d2859; }
+        button.danger { background: #d63031; }
+        input, select, textarea { width: 100%; box-sizing: border-box; background: #121029; color: #fff; border: 1px solid #3c3673; border-radius: 8px; padding: 8px; margin: 6px 0 12px; }
+        .badge { display: inline-block; background: #2d2859; padding: 3px 8px; border-radius: 999px; font-size: 12px; margin-right: 6px; }
+        .thought-pill { background: linear-gradient(135deg, #00cec9, #6c5ce7); padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; }
+    </style>
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
