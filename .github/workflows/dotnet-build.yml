@@ -1,15 +1,21 @@
-Name: Build Zenova Android APK
+
+name: Build Zenova Android APK
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout Repository
+        uses: actions/checkout@v5
 
       - name: Setup .NET 11
         uses: actions/setup-dotnet@v5
@@ -19,25 +25,100 @@ jobs:
       - name: Install MAUI Android Workload
         run: dotnet workload install maui-android
 
+      - name: Verify .NET Installation
+        run: dotnet --info
+
+      - name: Restore Project
+        run: dotnet restore src/Zenova.Android/Zenova.Android.csproj
+
       - name: Build Android APK
-        run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net11.0-android -c Release -p:AndroidPackageFormat=apk
+        run: >
+          dotnet publish src/Zenova.Android/Zenova.Android.csproj
+          -f net11.0-android
+          -c Release
+          -p:AndroidPackageFormat=apk
+          -p:AndroidBuildApplicationPackage=true
 
-      - name: Verify Launcher Activity in Merged Manifest
+      - name: Inspect Generated APK
         shell: pwsh
         run: |
-          $manifest = Get-ChildItem -Path "src/Zenova.Android/obj/Release/net11.0-android" -Recurse -Filter "AndroidManifest.xml" | Select-Object -First 1
-          if ($null -eq $manifest) { throw "Merged AndroidManifest.xml not found." }
-          Get-Content $manifest.FullName
+          $publish = "src/Zenova.Android/bin/Release/net11.0-android/publish"
 
-      - name: Rename APK to Zenova.apk
+          $apks = @(Get-ChildItem -Path $publish -Filter "*.apk" -File)
+
+          if ($apks.Count -eq 0) {
+            throw "No APK generated."
+          }
+
+          foreach ($apk in $apks) {
+            Write-Host "APK: $($apk.FullName)"
+            Write-Host "Size: $($apk.Length) bytes"
+
+            if ($apk.Length -lt 100000) {
+              throw "APK is suspiciously small."
+            }
+          }
+
+      - name: Verify Merged Android Manifest
         shell: pwsh
         run: |
-          $apk = Get-ChildItem -Path "src/Zenova.Android/bin/Release/net11.0-android/publish" -Filter "*.apk" | Select-Object -First 1
-          if ($null -eq $apk) { throw "No APK file was generated." }
-          Rename-Item -Path $apk.FullName -NewName "Zenova.apk"
+          $base = "src/Zenova.Android/obj/Release/net11.0-android"
+
+          $manifests = @(
+            Get-ChildItem -Path $base -Recurse -Filter "AndroidManifest.xml" -File |
+            Where-Object { $_.FullName -match "android_arm64|android-x64|android" } |
+            Sort-Object { $_.Length } -Descending
+          )
+
+          if ($manifests.Count -eq 0) {
+            throw "Android manifest not found."
+          }
+
+          $manifest = $manifests[0]
+          $content = Get-Content $manifest.FullName -Raw
+
+          Write-Host "Manifest: $($manifest.FullName)"
+          Write-Host $content
+
+          if ($content -notmatch "android.intent.action.MAIN") {
+            throw "MAIN launcher activity missing."
+          }
+
+          if ($content -notmatch "android.intent.category.LAUNCHER") {
+            throw "LAUNCHER category missing."
+          }
+
+          Write-Host "Launcher declarations found."
+
+      - name: Prepare Final APK
+        shell: pwsh
+        run: |
+          $publish = "src/Zenova.Android/bin/Release/net11.0-android/publish"
+
+          $apk = Get-ChildItem -Path $publish -Filter "*.apk" -File |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+
+          if ($null -eq $apk) {
+            throw "APK not found."
+          }
+
+          $destination = Join-Path $publish "Zenova.apk"
+
+          if ($apk.FullName -ne $destination) {
+            Copy-Item $apk.FullName $destination -Force
+          }
+
+          if ((Get-Item $destination).Length -lt 100000) {
+            throw "Final APK validation failed."
+          }
+
+          Get-FileHash $destination -Algorithm SHA256
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Zenova-Android-APK
           path: src/Zenova.Android/bin/Release/net11.0-android/publish/Zenova.apk
+          if-no-files-found: error
+          retention-days: 14
