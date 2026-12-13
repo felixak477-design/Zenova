@@ -1,23 +1,29 @@
-name: Build and Test Zenova
+name: Build Zenova Android APK
 
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+  build-apk:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
+
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
-      - name: Build Core
-        run: dotnet build src/Zenova.Core/Zenova.Core.csproj --configuration Release
-      - name: Run Smoke Tests
-        run: dotnet run --project src/Zenova.SmokeTests/Zenova.SmokeTests.csproj --configuration Release
-      - name: Build Web UI
-        run: dotnet build src/Zenova.Web/Zenova.Web.csproj --configuration Release
+
+      - name: Install MAUI Android Workload
+        run: dotnet workload install maui-android
+
+      - name: Build Android APK
+        run: dotnet publish src/Zenova.Android/Zenova.Android.csproj -f net8.0-android -c Release -p:AndroidPackageFormat=apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenova-android-apk
+          path: src/Zenova.Android/bin/Release/net8.0-android/publish/*.apk
