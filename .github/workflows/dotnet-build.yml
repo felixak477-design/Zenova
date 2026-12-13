@@ -19,3 +19,5 @@ jobs:
         run: dotnet build src/Zenova.Core/Zenova.Core.csproj --configuration Release
       - name: Run Smoke Tests
         run: dotnet run --project src/Zenova.SmokeTests/Zenova.SmokeTests.csproj --configuration Release
+      - name: Build Web UI
+        run: dotnet build src/Zenova.Web/Zenova.Web.csproj --configuration Release
