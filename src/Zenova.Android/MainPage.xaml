@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Zenova.Android.MainPage"
+             BackgroundColor="#0F0C29"
+             Title="Zenova">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="14">
+
+            <Label Text="Zenova"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   TextColor="#F4F4F8" />
+
+            <Frame BackgroundColor="#1C1938" BorderColor="#322D63" CornerRadius="12" Padding="14">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Sign In / Register" FontSize="18" FontAttributes="Bold" TextColor="#F4F4F8" />
+                    <Entry x:Name="NameEntry" Placeholder="Full Name" TextColor="#F4F4F8" PlaceholderColor="#9A96C2" />
+                    <Entry x:Name="EmailEntry" Placeholder="Email" Keyboard="Email" TextColor="#F4F4F8" PlaceholderColor="#9A96C2" />
+                    <Entry x:Name="PhoneEntry" Placeholder="Phone (+254...)" Keyboard="Telephone" TextColor="#F4F4F8" PlaceholderColor="#9A96C2" />
+                    <Button Text="Continue" BackgroundColor="#6C5CE7" TextColor="White" Clicked="OnContinueClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame BackgroundColor="#1C1938" BorderColor="#322D63" CornerRadius="12" Padding="14">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="25-Hour Thought &amp; Quick Post" FontSize="18" FontAttributes="Bold" TextColor="#F4F4F8" />
+                    <Entry x:Name="ThoughtEntry" Placeholder="Share a 25-hour thought..." TextColor="#F4F4F8" PlaceholderColor="#9A96C2" />
+                    <Button Text="Post Thought" BackgroundColor="#6C5CE7" TextColor="White" Clicked="OnPostThoughtClicked" />
+                    <Entry x:Name="PostCaptionEntry" Placeholder="Post caption..." TextColor="#F4F4F8" PlaceholderColor="#9A96C2" />
+                    <Button Text="Publish Post" BackgroundColor="#2D2859" TextColor="White" Clicked="OnPublishPostClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame BackgroundColor="#1C1938" BorderColor="#322D63" CornerRadius="12" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Monetization (1,000 Followers = 5 KES / 100 Views)" FontSize="15" FontAttributes="Bold" TextColor="#F4F4F8" />
+                    <Label x:Name="StatusLabel" Text="Ready." TextColor="#D0CCE8" />
+                </VerticalStackLayout>
+            </Frame>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
