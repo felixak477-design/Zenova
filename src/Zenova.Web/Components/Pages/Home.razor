@@ -1,0 +1,324 @@
+@page "/"
+@inject AuthAndProfileService AuthService
+@inject FeedAndThoughtService FeedService
+@inject MessagingAndSocialService SocialService
+
+<div class="container">
+    <h2>Zenova</h2>
+
+    @if (!string.IsNullOrEmpty(_statusMessage))
+    {
+        <div class="card"><strong>Status:</strong> @_statusMessage</div>
+    }
+
+    @if (_currentUser == null)
+    {
+        <div class="card">
+            <h3>Sign In / Register</h3>
+            <label>Full Name</label>
+            <input @bind="_fullName" placeholder="Amina Otieno" />
+
+            <label>Email</label>
+            <input @bind="_email" placeholder="amina@example.com" />
+
+            <label>Phone Number (supports new phone on existing email)</label>
+            <input @bind="_phone" placeholder="+254700000001" />
+
+            <label>Date of Birth</label>
+            <input type="date" @bind="_dob" />
+
+            <label>Password</label>
+            <input type="password" @bind="_password" />
+
+            <button @onclick="HandleRegisterOrLogin">Continue</button>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div>
+                <strong>@_currentUser.FullName</strong> (@_currentUser.Email | @_currentUser.PhoneNumber)
+                <span class="badge">@(_currentUser.IsEmailVerified ? "Verified" : "Unverified")</span>
+            </div>
+            @if (!_currentUser.IsEmailVerified)
+            {
+                <div style="margin-top:10px;">
+                    <input @bind="_verificationTokenInput" placeholder="Verification token" />
+                    <button @onclick="HandleVerifyEmail">Verify Email</button>
+                    <button class="secondary" @onclick="HandleResendVerification">Resend Link</button>
+                </div>
+            }
+        </div>
+
+        <div class="tabs">
+            <button class="@(_activeTab == "feed" ? "" : "secondary")" @onclick='() => _activeTab = "feed"'>Dashboard</button>
+            <button class="@(_activeTab == "chat" ? "" : "secondary")" @onclick='() => _activeTab = "chat"'>Chats & Calls</button>
+            <button class="@(_activeTab == "profile" ? "" : "secondary")" @onclick='() => _activeTab = "profile"'>Profile</button>
+            <button class="@(_activeTab == "money" ? "" : "secondary")" @onclick='() => _activeTab = "money"'>Monetization</button>
+        </div>
+
+        @if (_activeTab == "feed")
+        {
+            <div class="card">
+                <h4>25-Hour Daily Thoughts</h4>
+                <input @bind="_thoughtText" placeholder="Share a thought (expires in 25 hrs)..." />
+                <button @onclick="PostThought">Post Thought</button>
+                <div style="margin-top:12px;">
+                    @foreach (var t in FeedService.GetActiveThoughts(_currentUser, AuthService.GetUserById))
+                    {
+                        <div class="thought-pill">
+                            <div>@t.Text</div>
+                            <small>Viewers: @t.ViewerCount | Expires: @t.CreatedAtUtc.AddHours(25).ToString("HH:mm") UTC</small>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Create Post</h4>
+                <input @bind="_postCaption" placeholder="Write a caption..." />
+                <input @bind="_postMediaUrl" placeholder="Photo or video URL" />
+                <label><input type="checkbox" style="width:auto;" @bind="_postIsVideo" /> Is Video</label>
+
+                <label>Creative Filter</label>
+                <select @bind="_selectedFilter">
+                    @foreach (var f in Enum.GetValues<MediaFilterType>())
+                    {
+                        <option value="@f">@f</option>
+                    }
+                </select>
+
+                <label>Attach Song</label>
+                <select @bind="_selectedSongId">
+                    <option value="">-- No Song --</option>
+                    @foreach (var s in FeedService.GetAvailableSongs())
+                    {
+                        <option value="@s.SongId">@s.Title - @s.Artist</option>
+                    }
+                </select>
+
+                <label>Who Can View</label>
+                <select @bind="_selectedVisibility">
+                    @foreach (var v in Enum.GetValues<AudienceVisibility>())
+                    {
+                        <option value="@v">@v</option>
+                    }
+                </select>
+
+                <button @onclick="CreatePost">Publish Post</button>
+            </div>
+
+            @foreach (var item in FeedService.GetDashboardPreviews(_currentUser.UserId, AuthService.GetUserById))
+            {
+                <div class="card">
+                    <div><strong>@item.Caption</strong></div>
+                    @if (!string.IsNullOrEmpty(item.ThumbnailPreviewUrl))
+                    {
+                        <div><small>Preview (@(item.IsVideo ? "Video" : "Photo") | Filter: @item.AppliedFilter): @item.ThumbnailPreviewUrl</small></div>
+                    }
+                    @if (item.AttachedSong != null)
+                    {
+                        <div><span class="badge">Song: @item.AttachedSong.Title - @item.AttachedSong.Artist</span></div>
+                    }
+                    <div style="margin-top:8px;">
+                        <span class="badge">Views: @item.ViewerCount</span>
+                        <span class="badge">Likes: @item.LikeCount</span>
+                        <span class="badge">Shares: @item.ShareCount</span>
+                    </div>
+                    <div style="margin-top:10px; display:flex; gap:8px;">
+                        <button class="secondary" @onclick="() => FeedService.ToggleLike(item.PostId, _currentUser.UserId)">Like</button>
+                        <button class="secondary" @onclick="() => FeedService.SharePost(item.PostId)">Share</button>
+                        <button class="danger" @onclick="() => ReportPost(item.PostId)">Report</button>
+                    </div>
+                </div>
+            }
+        }
+        else if (_activeTab == "chat")
+        {
+            <div class="card">
+                <h4>Private Chat & Calls (Strictly Visible to Participants)</h4>
+                <input @bind="_chatPeerId" placeholder="Recipient User ID" />
+                <input @bind="_chatBody" placeholder="Type a private message..." />
+                <label><input type="checkbox" style="width:auto;" @bind="_chatViewOnce" /> View-Once Text</label>
+                <div style="display:flex; gap:8px;">
+                    <button @onclick="SendChat">Send Text</button>
+                    <button class="secondary" @onclick="() => StartCall(CallMediaType.Voice)">Voice Call</button>
+                    <button class="secondary" @onclick="() => StartCall(CallMediaType.Video)">Video Call</button>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_chatPeerId))
+                {
+                    <div style="margin-top:12px;">
+                        @foreach (var m in SocialService.GetPrivateConversation(_currentUser.UserId, _chatPeerId))
+                        {
+                            <div style="padding:6px 0; border-bottom:1px solid #2d2859;">
+                                <strong>@(m.SenderId == _currentUser.UserId ? "You" : m.SenderId):</strong> @m.Body
+                                @if (m.IsViewOnce && !m.HasBeenViewed)
+                                {
+                                    <button class="secondary" @onclick="() => SocialService.OpenMessage(m.MessageId, _currentUser.UserId)">Open View-Once</button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else if (_activeTab == "profile")
+        {
+            <div class="card">
+                <h4>Edit Profile</h4>
+                <label>Full Name</label>
+                <input @bind="_editName" />
+
+                <label>Profile Picture URL</label>
+                <input @bind="_editProfilePic" />
+
+                <label>Cover Picture URL (Optional)</label>
+                <input @bind="_editCoverPic" />
+
+                <label>Date of Birth (Current: @_currentUser.DateOfBirth.ToString("yyyy-MM-dd"))</label>
+                <input type="date" @bind="_editDob" />
+
+                <label>ID Document Picture URL (Required to edit DOB)</label>
+                <input @bind="_editIdProofUrl" placeholder="https://.../id-card.jpg" />
+
+                <button @onclick="SaveProfile">Save Profile</button>
+            </div>
+        }
+        else if (_activeTab == "money")
+        {
+            var report = SocialService.GetMonetizationReport(_currentUser);
+            <div class="card">
+                <h4>Creator Monetization (1,000 Followers = 5 KES / 100 Views)</h4>
+                <p>Followers: <strong>@report.FollowerCount / @report.MinimumFollowersRequired</strong></p>
+                <p>Eligibility: <strong>@(report.IsEligible ? "Eligible" : "Not Eligible Yet")</strong></p>
+                <p>Verified Views: <strong>@report.VerifiedViews</strong></p>
+                <p>Total Earned: <strong>@report.TotalEarnedKes KES</strong></p>
+                <p>Views Until Next 5 KES Block: <strong>@report.ViewsUntilNextBlock</strong></p>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private UserProfile? _currentUser;
+    private string _activeTab = "feed";
+    private string _statusMessage = string.Empty;
+
+    // Auth fields
+    private string _fullName = string.Empty;
+    private string _email = string.Empty;
+    private string _phone = string.Empty;
+    private DateTime _dob = new(2004, 1, 1);
+    private string _password = string.Empty;
+    private string _verificationTokenInput = string.Empty;
+
+    // Feed & Thought fields
+    private string _thoughtText = string.Empty;
+    private string _postCaption = string.Empty;
+    private string _postMediaUrl = string.Empty;
+    private bool _postIsVideo;
+    private MediaFilterType _selectedFilter = MediaFilterType.None;
+    private string _selectedSongId = string.Empty;
+    private AudienceVisibility _selectedVisibility = AudienceVisibility.Public;
+
+    // Chat & Call fields
+    private string _chatPeerId = string.Empty;
+    private string _chatBody = string.Empty;
+    private bool _chatViewOnce;
+
+    // Profile edit fields
+    private string _editName = string.Empty;
+    private string _editProfilePic = string.Empty;
+    private string _editCoverPic = string.Empty;
+    private DateTime _editDob = new(2004, 1, 1);
+    private string _editIdProofUrl = string.Empty;
+
+    private void HandleRegisterOrLogin()
+    {
+        var result = AuthService.RegisterOrSignInWithNewPhone(_fullName, _email, _phone, _dob, _password);
+        _statusMessage = result.Message;
+        if (result.Success && result.User != null)
+        {
+            _currentUser = result.User;
+            _verificationTokenInput = result.Token ?? string.Empty;
+            _editName = _currentUser.FullName;
+            _editProfilePic = _currentUser.ProfilePictureUrl ?? string.Empty;
+            _editCoverPic = _currentUser.CoverPictureUrl ?? string.Empty;
+            _editDob = _currentUser.DateOfBirth;
+        }
+    }
+
+    private void HandleVerifyEmail()
+    {
+        var result = AuthService.VerifyEmail(_verificationTokenInput);
+        _statusMessage = result.Message;
+    }
+
+    private void HandleResendVerification()
+    {
+        if (_currentUser == null) return;
+        var result = AuthService.ResendVerificationEmail(_currentUser.Email);
+        _verificationTokenInput = result.Token ?? string.Empty;
+        _statusMessage = result.Message;
+    }
+
+    private void PostThought()
+    {
+        if (_currentUser == null || string.IsNullOrWhiteSpace(_thoughtText)) return;
+        FeedService.PublishDailyThought(_currentUser.UserId, _thoughtText);
+        _thoughtText = string.Empty;
+        _statusMessage = "25-hour thought posted.";
+    }
+
+    private void CreatePost()
+    {
+        if (_currentUser == null) return;
+        FeedService.CreatePost(
+            _currentUser.UserId,
+            _postCaption,
+            string.IsNullOrWhiteSpace(_postMediaUrl) ? null : _postMediaUrl,
+            _postIsVideo,
+            _selectedFilter,
+            string.IsNullOrWhiteSpace(_selectedSongId) ? null : _selectedSongId,
+            _selectedVisibility);
+        _postCaption = string.Empty;
+        _postMediaUrl = string.Empty;
+        _statusMessage = "Post published to dashboard.";
+    }
+
+    private void ReportPost(string postId)
+    {
+        if (_currentUser == null) return;
+        FeedService.ReportPost(postId, _currentUser.UserId, "Community Guidelines", "Flagged by user.");
+        _statusMessage = "Post reported for community guideline review.";
+    }
+
+    private void SendChat()
+    {
+        if (_currentUser == null || string.IsNullOrWhiteSpace(_chatPeerId) || string.IsNullOrWhiteSpace(_chatBody)) return;
+        SocialService.SendPrivateMessage(_currentUser.UserId, _chatPeerId, _chatBody, isViewOnce: _chatViewOnce);
+        _chatBody = string.Empty;
+        _chatViewOnce = false;
+    }
+
+    private void StartCall(CallMediaType type)
+    {
+        if (_currentUser == null || string.IsNullOrWhiteSpace(_chatPeerId)) return;
+        var call = SocialService.StartCall(_currentUser.UserId, _chatPeerId, type);
+        _statusMessage = $"Started {type} call (ID: {call.CallId}) to {_chatPeerId}.";
+    }
+
+    private void SaveProfile()
+    {
+        if (_currentUser == null) return;
+        var res = AuthService.UpdateProfile(
+            _currentUser.UserId,
+            _editName,
+            _editProfilePic,
+            _editCoverPic,
+            _editDob,
+            _editIdProofUrl);
+        _statusMessage = res.Message;
+    }
+}
