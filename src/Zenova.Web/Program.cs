@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Zenova.Core.Data;
 using Zenova.Core.Services;
 using Zenova.Web.Components;
+using Zenova.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,7 @@ builder.Services.AddSingleton<ZenovaPersistenceService>();
 builder.Services.AddSingleton<AuthAndProfileService>();
 builder.Services.AddSingleton<FeedAndThoughtService>();
 builder.Services.AddSingleton<MessagingAndSocialService>();
+builder.Services.AddScoped<MediaUploadService>();
 
 var app = builder.Build();
 
