@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Zenova.Core.Data;
 using Zenova.Core.Services;
 using Zenova.Web.Components;
 
@@ -6,12 +8,23 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Register Zenova.Core services as singletons for the interactive prototype
+// Configure SQLite database (creates zenova.db automatically)
+builder.Services.AddDbContextFactory<ZenovaDbContext>(options =>
+    options.UseSqlite("Data Source=zenova.db"));
+
+builder.Services.AddSingleton<ZenovaPersistenceService>();
 builder.Services.AddSingleton<AuthAndProfileService>();
 builder.Services.AddSingleton<FeedAndThoughtService>();
 builder.Services.AddSingleton<MessagingAndSocialService>();
 
 var app = builder.Build();
+
+// Ensure zenova.db tables and starter songs exist on startup
+using (var scope = app.Services.CreateScope())
+{
+    var persistence = scope.ServiceProvider.GetRequiredService<ZenovaPersistenceService>();
+    await persistence.InitializeDatabaseAsync();
+}
 
 if (!app.Environment.IsDevelopment())
 {
