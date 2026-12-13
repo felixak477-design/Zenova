@@ -1,7 +1,8 @@
+
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net11.0-android</TargetFrameworks>
+    <TargetFramework>net11.0-android</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>Zenova.Android</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -9,7 +10,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <!-- Display name & Android package identity -->
     <ApplicationTitle>Zenova</ApplicationTitle>
     <ApplicationId>com.zenova.app</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
@@ -20,10 +20,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.*" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <MauiIcon Include="Resources\1797149632598.jpg" Color="#0F0C29" />
   </ItemGroup>
 
   <ItemGroup>
