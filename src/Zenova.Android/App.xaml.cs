@@ -1,13 +1,21 @@
 using Microsoft.Maui.Controls;
+using Zenova.Core.Pages;
 
-namespace Zenova.Android
+namespace Zenova.Android;
+
+public partial class App : Application
 {
-    public partial class App : Application
+    public App()
     {
-        public App(MainPage mainPage)
+        InitializeComponent();
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        return new Window(new NavigationPage(new AuthPage())
         {
-            InitializeComponent();
-            MainPage = new NavigationPage(mainPage);
-        }
+            BarBackgroundColor = Color.FromArgb("#0F0C29"),
+            BarTextColor = Color.FromArgb("#F4F4F8")
+        });
     }
 }
