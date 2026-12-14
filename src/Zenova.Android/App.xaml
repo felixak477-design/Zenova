@@ -1,68 +1,14 @@
-using Microsoft.Maui.Controls;
-
-namespace Zenova.Android;
-
-public partial class App : Application
-{
-    public App()
-    {
-        InitializeComponent();
-    }
-
-    protected override Window CreateWindow(IActivationState? activationState)
-    {
-        var bgDark = Resources.TryGetValue("BgDark", out var bg) && bg is Color bgColor
-            ? bgColor
-            : Color.FromArgb("#0F0C29");
-
-        var cardDark = Resources.TryGetValue("CardDark", out var card) && card is Color cardColor
-            ? cardColor
-            : Color.FromArgb("#1C1938");
-
-        var accentPurple = Resources.TryGetValue("AccentPurple", out var accent) && accent is Color accentColor
-            ? accentColor
-            : Color.FromArgb("#6C5CE7");
-
-        var textLight = Resources.TryGetValue("TextLight", out var text) && text is Color textColor
-            ? textColor
-            : Color.FromArgb("#F4F4F8");
-
-        var page = new ContentPage
-        {
-            BackgroundColor = bgDark,
-            Content = new Border
-            {
-                BackgroundColor = cardDark,
-                Stroke = accentPurple,
-                StrokeThickness = 1,
-                Padding = 24,
-                HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.Center,
-                Content = new VerticalStackLayout
-                {
-                    Spacing = 12,
-                    Children =
-                    {
-                        new Label
-                        {
-                            Text = "Zenova",
-                            TextColor = textLight,
-                            FontSize = 28,
-                            FontAttributes = FontAttributes.Bold,
-                            HorizontalOptions = LayoutOptions.Center
-                        },
-                        new Label
-                        {
-                            Text = "Android build is running",
-                            TextColor = accentPurple,
-                            FontSize = 16,
-                            HorizontalOptions = LayoutOptions.Center
-                        }
-                    }
-                }
-            }
-        };
-
-        return new Window(page);
-    }
-}
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:Zenova.Android"
+             x:Class="Zenova.Android.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <Color x:Key="BgDark">#0F0C29</Color>
+            <Color x:Key="CardDark">#1C1938</Color>
+            <Color x:Key="AccentPurple">#6C5CE7</Color>
+            <Color x:Key="TextLight">#F4F4F8</Color>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
