@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Zenova.Core.Pages.AuthPage"
+             BackgroundColor="#0F0C29"
+             Title="Zenova">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,48,24,32"
+                             Spacing="20"
+                             VerticalOptions="Center">
+
+            <!-- Brand Header -->
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label Text="Zenova"
+                       FontSize="34"
+                       FontAttributes="Bold"
+                       TextColor="#F4F4F8"
+                       HorizontalOptions="Center" />
+                <Label Text="Connect with students across every level"
+                       FontSize="14"
+                       TextColor="#B8B5D1"
+                       HorizontalOptions="Center" />
+            </VerticalStackLayout>
+
+            <!-- Mode Toggle (Sign In / Register) -->
+            <Border BackgroundColor="#1C1938"
+                    Stroke="#2E2A54"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="4">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button x:Name="LoginTabButton"
+                            Grid.Column="0"
+                            Text="Sign In"
+                            BackgroundColor="#6C5CE7"
+                            TextColor="#F4F4F8"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="42"
+                            Clicked="OnLoginTabClicked" />
+                    <Button x:Name="RegisterTabButton"
+                            Grid.Column="1"
+                            Text="Create Account"
+                            BackgroundColor="Transparent"
+                            TextColor="#B8B5D1"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="42"
+                            Clicked="OnRegisterTabClicked" />
+                </Grid>
+            </Border>
+
+            <!-- Auth Form Card -->
+            <Border BackgroundColor="#1C1938"
+                    Stroke="#2E2A54"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20">
+                <VerticalStackLayout Spacing="14">
+
+                    <!-- Full Name (Register Only) -->
+                    <VerticalStackLayout x:Name="NameFieldGroup"
+                                         IsVisible="False"
+                                         Spacing="6">
+                        <Label Text="Full Name"
+                               FontSize="13"
+                               TextColor="#B8B5D1" />
+                        <Border BackgroundColor="#0F0C29"
+                                Stroke="#2E2A54"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="12,2">
+                            <Entry x:Name="FullNameEntry"
+                                   Placeholder="Enter your full name"
+                                   PlaceholderColor="#6D6A8A"
+                                   TextColor="#F4F4F8" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Email -->
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Email Address"
+                               FontSize="13"
+                               TextColor="#B8B5D1" />
+                        <Border BackgroundColor="#0F0C29"
+                                Stroke="#2E2A54"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="12,2">
+                            <Entry x:Name="EmailEntry"
+                                   Keyboard="Email"
+                                   Placeholder="student@school.edu"
+                                   PlaceholderColor="#6D6A8A"
+                                   TextColor="#F4F4F8" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Password -->
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Password"
+                               FontSize="13"
+                               TextColor="#B8B5D1" />
+                        <Border BackgroundColor="#0F0C29"
+                                Stroke="#2E2A54"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="12,2">
+                            <Entry x:Name="PasswordEntry"
+                                   IsPassword="True"
+                                   Placeholder="••••••••"
+                                   PlaceholderColor="#6D6A8A"
+                                   TextColor="#F4F4F8" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Date of Birth (Register Only) -->
+                    <VerticalStackLayout x:Name="DobFieldGroup"
+                                         IsVisible="False"
+                                         Spacing="6">
+                        <Label Text="Date of Birth"
+                               FontSize="13"
+                               TextColor="#B8B5D1" />
+                        <Border BackgroundColor="#0F0C29"
+                                Stroke="#2E2A54"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="12,2">
+                            <DatePicker x:Name="DobPicker"
+                                        TextColor="#F4F4F8"
+                                        Format="yyyy-MM-dd" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Institution Level (Register Only) -->
+                    <VerticalStackLayout x:Name="InstitutionFieldGroup"
+                                         IsVisible="False"
+                                         Spacing="6">
+                        <Label Text="Institution Level"
+                               FontSize="13"
+                               TextColor="#B8B5D1" />
+                        <Border BackgroundColor="#0F0C29"
+                                Stroke="#2E2A54"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="12,2">
+                            <Picker x:Name="InstitutionPicker"
+                                    Title="Select your level"
+                                    TitleColor="#6D6A8A"
+                                    TextColor="#F4F4F8">
+                                <Picker.ItemsSource>
+                                    <x:Array Type="{x:Type x:String}">
+                                        <x:String>Primary</x:String>
+                                        <x:String>Secondary</x:String>
+                                        <x:String>University</x:String>
+                                    </x:Array>
+                                </Picker.ItemsSource>
+                            </Picker>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- Validation / Status Feedback -->
+                    <Label x:Name="StatusLabel"
+                           IsVisible="False"
+                           FontSize="13"
+                           TextColor="#FF7675" />
+
+                    <!-- Primary Action Button -->
+                    <Button x:Name="SubmitButton"
+                            Text="Sign In"
+                            BackgroundColor="#6C5CE7"
+                            TextColor="#F4F4F8"
+                            FontAttributes="Bold"
+                            FontSize="16"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            Margin="0,6,0,0"
+                            Clicked="OnSubmitClicked" />
+
+                    <!-- Resend Verification Link -->
+                    <Button x:Name="ResendVerificationButton"
+                            IsVisible="False"
+                            Text="Verification link expired? Resend email"
+                            BackgroundColor="Transparent"
+                            TextColor="#A29BFE"
+                            FontSize="13"
+                            Clicked="OnResendVerificationClicked" />
+
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
