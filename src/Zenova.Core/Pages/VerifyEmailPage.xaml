@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Zenova.Core.Pages.VerifyEmailPage"
+             BackgroundColor="#0F0C29"
+             Title="Verify Email">
+
+    <VerticalStackLayout Padding="24"
+                         Spacing="18"
+                         VerticalOptions="Center">
+
+        <Border BackgroundColor="#1C1938"
+                Stroke="#2E2A54"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 18"
+                Padding="24">
+            <VerticalStackLayout Spacing="14">
+                <Label Text="Verify Your Email"
+                       FontSize="24"
+                       FontAttributes="Bold"
+                       TextColor="#F4F4F8"
+                       HorizontalOptions="Center" />
+
+                <Label x:Name="EmailInstructionLabel"
+                       Text="We sent a verification link to your email address. Open the link, then tap below to continue."
+                       FontSize="14"
+                       TextColor="#B8B5D1"
+                       HorizontalTextAlignment="Center" />
+
+                <Label x:Name="VerifyStatusLabel"
+                       IsVisible="False"
+                       FontSize="13"
+                       TextColor="#55EFC4"
+                       HorizontalTextAlignment="Center" />
+
+                <Button Text="I've Verified My Email"
+                        BackgroundColor="#6C5CE7"
+                        TextColor="#F4F4F8"
+                        FontAttributes="Bold"
+                        CornerRadius="12"
+                        HeightRequest="46"
+                        Clicked="OnCheckVerifiedClicked" />
+
+                <Button Text="Resend Verification Link"
+                        BackgroundColor="#0F0C29"
+                        BorderColor="#6C5CE7"
+                        BorderWidth="1"
+                        TextColor="#A29BFE"
+                        CornerRadius="12"
+                        HeightRequest="44"
+                        Clicked="OnResendClicked" />
+
+                <Button Text="Back to Sign In"
+                        BackgroundColor="Transparent"
+                        TextColor="#B8B5D1"
+                        FontSize="13"
+                        Clicked="OnBackToLoginClicked" />
+            </VerticalStackLayout>
+        </Border>
+
+    </VerticalStackLayout>
+</ContentPage>
