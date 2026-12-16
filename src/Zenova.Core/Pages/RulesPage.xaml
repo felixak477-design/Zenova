@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Zenova.Core.Pages.RulesPage"
+             BackgroundColor="#0F0C29"
+             Title="Zenova Rules">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="14">
+
+            <Label Text="Community &amp; Student Rules"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   TextColor="#F4F4F8" />
+
+            <Border BackgroundColor="#1C1938"
+                    Stroke="#2E2A54"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="18">
+                <VerticalStackLayout x:Name="RulesContainer" Spacing="10">
+                    <Label Text="1. Keep discussions respectful across Primary, Secondary, and University students."
+                           FontSize="14"
+                           TextColor="#F4F4F8" />
+                    <Label Text="2. Do not share personal contact details, passwords, or private exam answers."
+                           FontSize="14"
+                           TextColor="#F4F4F8" />
+                    <Label Text="3. Stay on topic with learning, study groups, and campus life."
+                           FontSize="14"
+                           TextColor="#F4F4F8" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
