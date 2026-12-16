@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Zenova.Core.Pages.HomePage"
+             BackgroundColor="#0F0C29"
+             Title="Zenova Feed">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
+
+        <!-- Top Bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Label Text="Zenova"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   TextColor="#F4F4F8"
+                   VerticalOptions="Center" />
+
+            <Button Grid.Column="1"
+                    Text="Rules"
+                    BackgroundColor="#1C1938"
+                    TextColor="#A29BFE"
+                    CornerRadius="10"
+                    Padding="12,6"
+                    Clicked="OnRulesClicked" />
+
+            <Button Grid.Column="2"
+                    Text="Profile"
+                    BackgroundColor="#6C5CE7"
+                    TextColor="#F4F4F8"
+                    CornerRadius="10"
+                    Padding="12,6"
+                    Clicked="OnProfileClicked" />
+        </Grid>
+
+        <!-- Feed List -->
+        <CollectionView x:Name="FeedCollectionView"
+                        Grid.Row="1">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border BackgroundColor="#1C1938"
+                            Stroke="#2E2A54"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="16"
+                            Margin="0,0,0,10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Author}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="#A29BFE" />
+                            <Label Text="{Binding Level}"
+                                   FontSize="12"
+                                   TextColor="#6D6A8A" />
+                            <Label Text="{Binding Content}"
+                                   FontSize="15"
+                                   TextColor="#F4F4F8" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Quick New Post Bar -->
+        <Border Grid.Row="2"
+                BackgroundColor="#1C1938"
+                Stroke="#2E2A54"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 14"
+                Padding="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry x:Name="PostEntry"
+                       Placeholder="Share something with students..."
+                       PlaceholderColor="#6D6A8A"
+                       TextColor="#F4F4F8" />
+                <Button Grid.Column="1"
+                        Text="Post"
+                        BackgroundColor="#6C5CE7"
+                        TextColor="#F4F4F8"
+                        FontAttributes="Bold"
+                        CornerRadius="10"
+                        Clicked="OnPostClicked" />
+            </Grid>
+        </Border>
+
+    </Grid>
+</ContentPage>
