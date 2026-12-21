@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Zenova.Android.AuthPage"
-             Title="Sign In"
+             Title="Zenova"
              BackgroundColor="#0F0C29">
 
     <ScrollView>
@@ -16,15 +16,65 @@
                    TextColor="#F4F4F8"
                    HorizontalOptions="Center" />
 
+            <!-- Mode Toggle -->
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="8">
+                <Button x:Name="SignInTabButton"
+                        Grid.Column="0"
+                        Text="Sign In"
+                        BackgroundColor="#6C5CE7"
+                        TextColor="#F4F4F8"
+                        CornerRadius="10"
+                        Clicked="OnSignInTabClicked" />
+                <Button x:Name="RegisterTabButton"
+                        Grid.Column="1"
+                        Text="Create Account"
+                        BackgroundColor="#1C1938"
+                        TextColor="#C7C5DC"
+                        CornerRadius="10"
+                        Clicked="OnRegisterTabClicked" />
+            </Grid>
+
             <Border BackgroundColor="#1C1938"
                     StrokeThickness="0"
                     StrokeShape="RoundRectangle 16"
                     Padding="20">
-                <VerticalStackLayout Spacing="14">
+                <VerticalStackLayout Spacing="12">
 
-                    <Label Text="Email"
-                           FontSize="14"
-                           TextColor="#F4F4F8" />
+                    <!-- Register-Only Fields -->
+                    <VerticalStackLayout x:Name="RegisterFieldsLayout"
+                                         Spacing="12"
+                                         IsVisible="False">
+                        <Label Text="Full Name" FontSize="14" TextColor="#F4F4F8" />
+                        <Entry x:Name="NameEntry"
+                               Placeholder="Your name"
+                               PlaceholderColor="#8E8CA7"
+                               TextColor="#F4F4F8"
+                               BackgroundColor="#0F0C29" />
+
+                        <Label Text="Date of Birth" FontSize="14" TextColor="#F4F4F8" />
+                        <DatePicker x:Name="DobPicker"
+                                    TextColor="#F4F4F8"
+                                    BackgroundColor="#0F0C29" />
+
+                        <Label Text="Institution Level" FontSize="14" TextColor="#F4F4F8" />
+                        <Picker x:Name="InstitutionPicker"
+                                Title="Select level"
+                                TitleColor="#8E8CA7"
+                                TextColor="#F4F4F8"
+                                BackgroundColor="#0F0C29">
+                            <Picker.ItemsSource>
+                                <x:Array Type="{x:Type x:String}">
+                                    <x:String>Primary</x:String>
+                                    <x:String>Secondary</x:String>
+                                    <x:String>University</x:String>
+                                </x:Array>
+                            </Picker.ItemsSource>
+                        </Picker>
+                    </VerticalStackLayout>
+
+                    <!-- Shared Fields -->
+                    <Label Text="Email" FontSize="14" TextColor="#F4F4F8" />
                     <Entry x:Name="EmailEntry"
                            Placeholder="you@example.com"
                            PlaceholderColor="#8E8CA7"
@@ -32,9 +82,7 @@
                            BackgroundColor="#0F0C29"
                            Keyboard="Email" />
 
-                    <Label Text="Password"
-                           FontSize="14"
-                           TextColor="#F4F4F8" />
+                    <Label Text="Password" FontSize="14" TextColor="#F4F4F8" />
                     <Entry x:Name="PasswordEntry"
                            Placeholder="Enter password"
                            PlaceholderColor="#8E8CA7"
@@ -42,14 +90,23 @@
                            BackgroundColor="#0F0C29"
                            IsPassword="True" />
 
-                    <Button Text="Sign In"
+                    <!-- Inline Error / Status Message -->
+                    <Label x:Name="ErrorLabel"
+                           Text=""
+                           FontSize="13"
+                           TextColor="#FF7675"
+                           IsVisible="False"
+                           LineBreakMode="WordWrap" />
+
+                    <Button x:Name="SubmitButton"
+                            Text="Sign In"
                             BackgroundColor="#6C5CE7"
                             TextColor="#F4F4F8"
                             FontAttributes="Bold"
                             CornerRadius="12"
                             HeightRequest="48"
                             Margin="0,8,0,0"
-                            Clicked="OnSignInClicked" />
+                            Clicked="OnSubmitClicked" />
 
                 </VerticalStackLayout>
             </Border>
