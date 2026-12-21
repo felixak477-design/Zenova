@@ -11,6 +11,7 @@ public partial class AuthPage : ContentPage
     private readonly FirebaseAuthService _authService;
     private bool _isBusy;
     private bool _isRegisterMode;
+    private bool _passwordVisible;
 
     public AuthPage() : this(ResolveAuthService())
     {
@@ -31,6 +32,21 @@ public partial class AuthPage : ContentPage
             ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
     }
 
+    private void OnBackClicked(object sender, EventArgs e)
+    {
+        if (Navigation.NavigationStack.Count > 1)
+            Navigation.PopAsync();
+    }
+
+    private void OnTogglePasswordClicked(object sender, EventArgs e)
+    {
+        _passwordVisible = !_passwordVisible;
+
+        PasswordEntry.IsPassword = !_passwordVisible;
+        TogglePasswordButton.Text =
+            _passwordVisible ? "Hide" : "Show";
+    }
+
     private void OnSignInTabClicked(object sender, EventArgs e)
     {
         ShowSignInMode();
@@ -46,11 +62,18 @@ public partial class AuthPage : ContentPage
         _isRegisterMode = false;
         RegisterFieldsLayout.IsVisible = false;
 
-        SignInTabButton.BackgroundColor = Color.FromArgb("#6C5CE7");
-        SignInTabButton.TextColor = Color.FromArgb("#F4F4F8");
+        HeadingLabel.Text = "Welcome back";
+        SubtitleLabel.Text =
+            "Sign in to reconnect with your people.";
 
-        RegisterTabButton.BackgroundColor = Color.FromArgb("#1C1938");
-        RegisterTabButton.TextColor = Color.FromArgb("#C7C5DC");
+        SignInTabButton.BackgroundColor =
+            Color.FromArgb("#1E1B18");
+        SignInTabButton.TextColor = Colors.White;
+
+        RegisterTabButton.BackgroundColor =
+            Color.FromArgb("#E8E0D5");
+        RegisterTabButton.TextColor =
+            Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Sign In";
         ErrorLabel.IsVisible = false;
@@ -61,11 +84,18 @@ public partial class AuthPage : ContentPage
         _isRegisterMode = true;
         RegisterFieldsLayout.IsVisible = true;
 
-        RegisterTabButton.BackgroundColor = Color.FromArgb("#6C5CE7");
-        RegisterTabButton.TextColor = Color.FromArgb("#F4F4F8");
+        HeadingLabel.Text = "Join Zenova";
+        SubtitleLabel.Text =
+            "Create your account and find your community.";
 
-        SignInTabButton.BackgroundColor = Color.FromArgb("#1C1938");
-        SignInTabButton.TextColor = Color.FromArgb("#C7C5DC");
+        RegisterTabButton.BackgroundColor =
+            Color.FromArgb("#1E1B18");
+        RegisterTabButton.TextColor = Colors.White;
+
+        SignInTabButton.BackgroundColor =
+            Color.FromArgb("#E8E0D5");
+        SignInTabButton.TextColor =
+            Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Create Account";
         ErrorLabel.IsVisible = false;
@@ -76,8 +106,8 @@ public partial class AuthPage : ContentPage
         if (_isBusy)
             return;
 
-        string email = EmailEntry.Text?.Trim() ?? string.Empty;
-        string password = PasswordEntry.Text ?? string.Empty;
+        string email = EmailEntry.Text?.Trim() ?? "";
+        string password = PasswordEntry.Text ?? "";
 
         if (string.IsNullOrWhiteSpace(email) ||
             string.IsNullOrWhiteSpace(password))
@@ -98,13 +128,16 @@ public partial class AuthPage : ContentPage
             await SignInAsync(email, password);
     }
 
-    private async Task RegisterAccountAsync(string email, string password)
+    private async Task RegisterAccountAsync(
+        string email,
+        string password)
     {
         await SetBusyAsync(true);
 
         try
         {
-            var result = await _authService.RegisterAsync(email, password);
+            var result = await _authService.RegisterAsync(
+                email, password);
 
             if (!result.Success)
             {
@@ -112,11 +145,12 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            string idToken = result.Token ?? string.Empty;
+            string idToken = result.Token ?? "";
 
             if (string.IsNullOrWhiteSpace(idToken))
             {
-                ShowError("Account created, but no login token was returned.");
+                ShowError(
+                    "Account created, but no login token was returned.");
                 return;
             }
 
@@ -128,7 +162,8 @@ public partial class AuthPage : ContentPage
                 "Continue");
 
             await Navigation.PushAsync(
-                new VerifyEmailPage(_authService, email, idToken));
+                new VerifyEmailPage(
+                    _authService, email, idToken));
         }
         catch (Exception ex)
         {
@@ -140,13 +175,16 @@ public partial class AuthPage : ContentPage
         }
     }
 
-    private async Task SignInAsync(string email, string password)
+    private async Task SignInAsync(
+        string email,
+        string password)
     {
         await SetBusyAsync(true);
 
         try
         {
-            var result = await _authService.SignInAsync(email, password);
+            var result = await _authService.SignInAsync(
+                email, password);
 
             if (!result.Success)
             {
@@ -154,11 +192,12 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            string idToken = result.Token ?? string.Empty;
+            string idToken = result.Token ?? "";
 
             if (string.IsNullOrWhiteSpace(idToken))
             {
-                ShowError("Firebase did not return a valid login token.");
+                ShowError(
+                    "Firebase did not return a valid login token.");
                 return;
             }
 
@@ -170,7 +209,8 @@ public partial class AuthPage : ContentPage
             if (!verified)
             {
                 await Navigation.PushAsync(
-                    new VerifyEmailPage(_authService, email, idToken));
+                    new VerifyEmailPage(
+                        _authService, email, idToken));
 
                 return;
             }
@@ -193,10 +233,15 @@ public partial class AuthPage : ContentPage
         ErrorLabel.IsVisible = true;
     }
 
-    private async Task SaveSessionAsync(string email, string idToken)
+    private async Task SaveSessionAsync(
+        string email,
+        string idToken)
     {
-        await SecureStorage.Default.SetAsync("zenova_email", email);
-        await SecureStorage.Default.SetAsync("zenova_id_token", idToken);
+        await SecureStorage.Default.SetAsync(
+            "zenova_email", email);
+
+        await SecureStorage.Default.SetAsync(
+            "zenova_id_token", idToken);
     }
 
     private Task SetBusyAsync(bool busy)
