@@ -1,5 +1,7 @@
-using Zenova.Core.Pages;
+
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Storage;
+using Zenova.Core.Pages;
 using Zenova.Core.Services;
 
 namespace Zenova.Android;
@@ -21,19 +23,24 @@ public partial class VerifyEmailPage : ContentPage
     {
     }
 
-    public VerifyEmailPage(FirebaseAuthService authService, string email, string idToken)
+    public VerifyEmailPage(
+        FirebaseAuthService authService,
+        string email,
+        string idToken)
     {
         InitializeComponent();
+
         _authService = authService;
         _email = email;
         _idToken = idToken;
+    }
 
-        if (this.FindByName<Label>("EmailLabel") is { } emailLabel)
-        {
-            emailLabel.Text = string.IsNullOrWhiteSpace(_email)
-                ? "Check your email inbox for a verification link."
-                : $"Verification sent to {_email}.";
-        }
+    private static FirebaseAuthService ResolveAuthService()
+    {
+        var services = Application.Current?.Handler?.MauiContext?.Services;
+
+        return services?.GetService<FirebaseAuthService>()
+            ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
     }
 
     protected override async void OnAppearing()
@@ -42,50 +49,66 @@ public partial class VerifyEmailPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(_idToken))
         {
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+            _idToken =
+                await SecureStorage.Default.GetAsync("zenova_id_token")
+                ?? string.Empty;
         }
     }
 
-    private static FirebaseAuthService ResolveAuthService()
-    {
-        var services = Application.Current?.Handler?.MauiContext?.Services;
-        return services?.GetService<FirebaseAuthService>()
-            ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
-    }
-
-    private async void OnCheckVerifiedClicked(object sender, EventArgs e)
+    private async void OnCheckVerificationClicked(
+        object sender,
+        EventArgs e)
     {
         if (_isBusy)
             return;
 
         if (string.IsNullOrWhiteSpace(_idToken))
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+        {
+            _idToken =
+                await SecureStorage.Default.GetAsync("zenova_id_token")
+                ?? string.Empty;
+        }
 
         if (string.IsNullOrWhiteSpace(_idToken))
         {
-            await DisplayAlert("Session expired", "Sign in again to check verification status.", "OK");
+            await DisplayAlert(
+                "Session expired",
+                "Please sign in again.",
+                "OK");
+
             await Navigation.PopToRootAsync();
             return;
         }
 
-        await SetBusyAsync(true);
+        await SetBusyAsync(true, sender);
+
         try
         {
-            var verified = await _authService.IsEmailVerifiedAsync(_idToken);
+            bool verified =
+                await _authService.IsEmailVerifiedAsync(_idToken);
+
             if (!verified)
             {
                 await DisplayAlert(
                     "Not verified yet",
-                    "Your email isn't marked as verified yet. Open the link in your inbox or spam folder, then try again.",
+                    "Open the verification link in your inbox, then try again.",
                     "OK");
+
                 return;
             }
 
             await Navigation.PushAsync(new HomePage());
         }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Verification error",
+                ex.Message,
+                "OK");
+        }
         finally
         {
-            await SetBusyAsync(false);
+            await SetBusyAsync(false, sender);
         }
     }
 
@@ -95,53 +118,62 @@ public partial class VerifyEmailPage : ContentPage
             return;
 
         if (string.IsNullOrWhiteSpace(_idToken))
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+        {
+            _idToken =
+                await SecureStorage.Default.GetAsync("zenova_id_token")
+                ?? string.Empty;
+        }
 
         if (string.IsNullOrWhiteSpace(_idToken))
         {
-            await DisplayAlert("Session expired", "Sign in again to resend a verification email.", "OK");
+            await DisplayAlert(
+                "Session expired",
+                "Please sign in again.",
+                "OK");
+
             await Navigation.PopToRootAsync();
             return;
         }
 
-        await SetBusyAsync(true);
+        await SetBusyAsync(true, sender);
+
         try
         {
-            var sent = await _authService.SendVerificationEmailAsync(_idToken);
+            bool sent =
+                await _authService.SendVerificationEmailAsync(_idToken);
+
             await DisplayAlert(
                 sent ? "Link sent" : "Could not resend",
                 sent
-                    ? "A fresh verification email has been sent."
-                    : "Firebase rejected the resend request. Wait a moment and try again.",
+                    ? $"A verification email has been sent to {_email}."
+                    : "Firebase could not resend the email. Try again.",
                 "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Error", ex.Message, "OK");
         }
         finally
         {
-            await SetBusyAsync(false);
+            await SetBusyAsync(false, sender);
         }
     }
 
-    private async void OnBackToSignInClicked(object sender, EventArgs e)
+    private async void OnBackToAuthClicked(
+        object sender,
+        EventArgs e)
     {
         await Navigation.PopAsync();
     }
 
-    private async Task SetBusyAsync(bool busy)
+    private async Task SetBusyAsync(bool busy, object? sender = null)
     {
         _isBusy = busy;
+
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (this.FindByName<VisualElement>("CheckVerifiedButton") is { } checkBtn)
-                checkBtn.IsEnabled = !busy;
-
-            if (this.FindByName<VisualElement>("ResendButton") is { } resendBtn)
-                resendBtn.IsEnabled = !busy;
-
-            if (this.FindByName<ActivityIndicator>("BusyIndicator") is { } indicator)
-            {
-                indicator.IsRunning = busy;
-                indicator.IsVisible = busy;
-            }
+            if (sender is Button button)
+                button.IsEnabled = !busy;
         });
     }
 }
