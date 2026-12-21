@@ -114,19 +114,3 @@ public sealed class FirebaseAuthService
     private sealed record LookupUser(
         [property: JsonPropertyName("emailVerified")] bool EmailVerified);
 }
-
-public sealed record AuthResult(
-    bool Success,
-    string Error,
-    string Uid,
-    string Email,
-    string IdToken,
-    string RefreshToken,
-    bool IsEmailVerified)
-{
-    public static AuthResult Ok(string uid, string email, string idToken, string refreshToken, bool isEmailVerified) =>
-        new(true, "", uid, email, idToken, refreshToken, isEmailVerified);
-
-    public static AuthResult Fail(string error) =>
-        new(false, error, "", "", "", "", false);
-}
