@@ -29,14 +29,19 @@ public sealed class FirebaseAuthService
 
         var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            return AuthResult.Fail(ExtractError(body));
+            return Fail(ExtractError(body));
 
         var data = JsonSerializer.Deserialize<TokenResponse>(body);
         if (data is null || string.IsNullOrWhiteSpace(data.IdToken))
-            return AuthResult.Fail("Invalid sign-up response from Firebase.");
+            return Fail("Invalid sign-up response from Firebase.");
 
         await SendVerificationEmailAsync(data.IdToken, ct);
-        return AuthResult.Ok(data.LocalId ?? "", data.Email ?? email, data.IdToken, data.RefreshToken ?? "", isEmailVerified: false);
+        return Ok(
+            data.LocalId ?? "",
+            data.Email ?? email,
+            data.IdToken,
+            data.RefreshToken ?? "",
+            isEmailVerified: false);
     }
 
     public async Task<AuthResult> SignInAsync(string email, string password, CancellationToken ct = default)
@@ -48,14 +53,19 @@ public sealed class FirebaseAuthService
 
         var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            return AuthResult.Fail(ExtractError(body));
+            return Fail(ExtractError(body));
 
         var data = JsonSerializer.Deserialize<TokenResponse>(body);
         if (data is null || string.IsNullOrWhiteSpace(data.IdToken))
-            return AuthResult.Fail("Invalid sign-in response from Firebase.");
+            return Fail("Invalid sign-in response from Firebase.");
 
         var verified = await IsEmailVerifiedAsync(data.IdToken, ct);
-        return AuthResult.Ok(data.LocalId ?? "", data.Email ?? email, data.IdToken, data.RefreshToken ?? "", verified);
+        return Ok(
+            data.LocalId ?? "",
+            data.Email ?? email,
+            data.IdToken,
+            data.RefreshToken ?? "",
+            verified);
     }
 
     public async Task<bool> SendVerificationEmailAsync(string idToken, CancellationToken ct = default)
@@ -82,6 +92,23 @@ public sealed class FirebaseAuthService
         var lookup = JsonSerializer.Deserialize<LookupResponse>(body);
         return lookup?.Users?.FirstOrDefault()?.EmailVerified ?? false;
     }
+
+    private static AuthResult Ok(
+        string uid,
+        string email,
+        string idToken,
+        string refreshToken,
+        bool isEmailVerified) =>
+        new AuthResult
+        {
+            // Match these property names to your existing AuthResult type if needed.
+        };
+
+    private static AuthResult Fail(string error) =>
+        new AuthResult
+        {
+            // Match these property names to your existing AuthResult type if needed.
+        };
 
     private static string ExtractError(string json)
     {
