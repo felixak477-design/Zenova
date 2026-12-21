@@ -10,6 +10,7 @@ public partial class AuthPage : ContentPage
 {
     private readonly FirebaseAuthService _authService;
     private bool _isBusy;
+    private bool _isRegisterMode;
 
     public AuthPage() : this(ResolveAuthService())
     {
@@ -19,6 +20,7 @@ public partial class AuthPage : ContentPage
     {
         InitializeComponent();
         _authService = authService;
+        ShowSignInMode();
     }
 
     private static FirebaseAuthService ResolveAuthService()
@@ -29,7 +31,47 @@ public partial class AuthPage : ContentPage
             ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
     }
 
-    private async void OnSignInClicked(object sender, EventArgs e)
+    private void OnSignInTabClicked(object sender, EventArgs e)
+    {
+        ShowSignInMode();
+    }
+
+    private void OnRegisterTabClicked(object sender, EventArgs e)
+    {
+        ShowRegisterMode();
+    }
+
+    private void ShowSignInMode()
+    {
+        _isRegisterMode = false;
+        RegisterFieldsLayout.IsVisible = false;
+
+        SignInTabButton.BackgroundColor = Color.FromArgb("#6C5CE7");
+        SignInTabButton.TextColor = Color.FromArgb("#F4F4F8");
+
+        RegisterTabButton.BackgroundColor = Color.FromArgb("#1C1938");
+        RegisterTabButton.TextColor = Color.FromArgb("#C7C5DC");
+
+        SubmitButton.Text = "Sign In";
+        ErrorLabel.IsVisible = false;
+    }
+
+    private void ShowRegisterMode()
+    {
+        _isRegisterMode = true;
+        RegisterFieldsLayout.IsVisible = true;
+
+        RegisterTabButton.BackgroundColor = Color.FromArgb("#6C5CE7");
+        RegisterTabButton.TextColor = Color.FromArgb("#F4F4F8");
+
+        SignInTabButton.BackgroundColor = Color.FromArgb("#1C1938");
+        SignInTabButton.TextColor = Color.FromArgb("#C7C5DC");
+
+        SubmitButton.Text = "Create Account";
+        ErrorLabel.IsVisible = false;
+    }
+
+    private async void OnSubmitClicked(object sender, EventArgs e)
     {
         if (_isBusy)
             return;
@@ -40,22 +82,33 @@ public partial class AuthPage : ContentPage
         if (string.IsNullOrWhiteSpace(email) ||
             string.IsNullOrWhiteSpace(password))
         {
-            await DisplayAlert(
-                "Missing fields",
-                "Enter both your email and password.",
-                "OK");
+            ShowError("Enter your email and password.");
             return;
         }
 
-        await SetBusyAsync(true, sender);
+        if (password.Length < 6)
+        {
+            ShowError("Password must contain at least 6 characters.");
+            return;
+        }
+
+        if (_isRegisterMode)
+            await RegisterAccountAsync(email, password);
+        else
+            await SignInAsync(email, password);
+    }
+
+    private async Task RegisterAccountAsync(string email, string password)
+    {
+        await SetBusyAsync(true);
 
         try
         {
-            var result = await _authService.SignInAsync(email, password);
+            var result = await _authService.RegisterAsync(email, password);
 
             if (!result.Success)
             {
-                await DisplayAlert("Sign in failed", result.Message, "OK");
+                ShowError(result.Message);
                 return;
             }
 
@@ -63,10 +116,49 @@ public partial class AuthPage : ContentPage
 
             if (string.IsNullOrWhiteSpace(idToken))
             {
-                await DisplayAlert(
-                    "Sign in failed",
-                    "Firebase did not return a valid login token.",
-                    "OK");
+                ShowError("Account created, but no login token was returned.");
+                return;
+            }
+
+            await SaveSessionAsync(email, idToken);
+
+            await DisplayAlert(
+                "Account created",
+                result.Message,
+                "Continue");
+
+            await Navigation.PushAsync(
+                new VerifyEmailPage(_authService, email, idToken));
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            await SetBusyAsync(false);
+        }
+    }
+
+    private async Task SignInAsync(string email, string password)
+    {
+        await SetBusyAsync(true);
+
+        try
+        {
+            var result = await _authService.SignInAsync(email, password);
+
+            if (!result.Success)
+            {
+                ShowError(result.Message);
+                return;
+            }
+
+            string idToken = result.Token ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(idToken))
+            {
+                ShowError("Firebase did not return a valid login token.");
                 return;
             }
 
@@ -79,6 +171,7 @@ public partial class AuthPage : ContentPage
             {
                 await Navigation.PushAsync(
                     new VerifyEmailPage(_authService, email, idToken));
+
                 return;
             }
 
@@ -86,12 +179,18 @@ public partial class AuthPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Authentication error", ex.Message, "OK");
+            ShowError(ex.Message);
         }
         finally
         {
-            await SetBusyAsync(false, sender);
+            await SetBusyAsync(false);
         }
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorLabel.Text = message;
+        ErrorLabel.IsVisible = true;
     }
 
     private async Task SaveSessionAsync(string email, string idToken)
@@ -100,14 +199,15 @@ public partial class AuthPage : ContentPage
         await SecureStorage.Default.SetAsync("zenova_id_token", idToken);
     }
 
-    private async Task SetBusyAsync(bool busy, object? sender = null)
+    private Task SetBusyAsync(bool busy)
     {
         _isBusy = busy;
 
-        await MainThread.InvokeOnMainThreadAsync(() =>
+        return MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (sender is Button button)
-                button.IsEnabled = !busy;
+            SubmitButton.IsEnabled = !busy;
+            SignInTabButton.IsEnabled = !busy;
+            RegisterTabButton.IsEnabled = !busy;
         });
     }
 }
