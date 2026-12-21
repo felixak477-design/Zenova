@@ -1,68 +1,145 @@
+
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Zenova.Android.AuthPage"
-             Title="Zenova"
-             BackgroundColor="#0F0C29">
+             BackgroundColor="#F6F2EC"
+             Shell.NavBarIsVisible="False">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24"
-                             Spacing="20"
-                             VerticalOptions="Center">
+        <VerticalStackLayout Padding="24,38,24,28"
+                             Spacing="16">
 
-            <Label Text="Zenova"
-                   FontSize="32"
+            <Button Text="←"
+                    FontSize="24"
+                    TextColor="#1E1B18"
+                    BackgroundColor="Transparent"
+                    HorizontalOptions="Start"
+                    Padding="0"
+                    WidthRequest="36"
+                    HeightRequest="36"
+                    Clicked="OnBackClicked"/>
+
+            <Label Text="zenova"
+                   FontSize="36"
                    FontAttributes="Bold"
-                   TextColor="#F4F4F8"
-                   HorizontalOptions="Center" />
+                   TextColor="#1E1B18"
+                   Margin="0,4,0,8"/>
 
-            <!-- Mode Toggle -->
+            <VerticalStackLayout Spacing="5"
+                                 Margin="0,0,0,10">
+                <Label x:Name="HeadingLabel"
+                       Text="Welcome back"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       TextColor="#1E1B18"/>
+
+                <Label x:Name="SubtitleLabel"
+                       Text="Sign in to reconnect with your people."
+                       FontSize="15"
+                       TextColor="#6E655B"/>
+            </VerticalStackLayout>
+
             <Grid ColumnDefinitions="*,*"
-                  ColumnSpacing="8">
+                  ColumnSpacing="10">
+
                 <Button x:Name="SignInTabButton"
                         Grid.Column="0"
                         Text="Sign In"
-                        BackgroundColor="#6C5CE7"
-                        TextColor="#F4F4F8"
-                        CornerRadius="10"
-                        Clicked="OnSignInTabClicked" />
+                        BackgroundColor="#1E1B18"
+                        TextColor="White"
+                        CornerRadius="12"
+                        Clicked="OnSignInTabClicked"/>
+
                 <Button x:Name="RegisterTabButton"
                         Grid.Column="1"
                         Text="Create Account"
-                        BackgroundColor="#1C1938"
-                        TextColor="#C7C5DC"
-                        CornerRadius="10"
-                        Clicked="OnRegisterTabClicked" />
+                        BackgroundColor="#E8E0D5"
+                        TextColor="#1E1B18"
+                        CornerRadius="12"
+                        Clicked="OnRegisterTabClicked"/>
             </Grid>
 
-            <Border BackgroundColor="#1C1938"
-                    StrokeThickness="0"
-                    StrokeShape="RoundRectangle 16"
-                    Padding="20">
-                <VerticalStackLayout Spacing="12">
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Email address"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       TextColor="#2B2622"/>
 
-                    <!-- Register-Only Fields -->
-                    <VerticalStackLayout x:Name="RegisterFieldsLayout"
-                                         Spacing="12"
-                                         IsVisible="False">
-                        <Label Text="Full Name" FontSize="14" TextColor="#F4F4F8" />
+                <Border StrokeShape="RoundRectangle 12"
+                        BackgroundColor="#FAF7F2"
+                        Stroke="#DDD4C7"
+                        StrokeThickness="1"
+                        Padding="14,2"
+                        HeightRequest="52">
+
+                    <Entry x:Name="EmailEntry"
+                           Keyboard="Email"
+                           Placeholder="name@example.com"
+                           TextColor="#1E1B18"
+                           PlaceholderColor="#9A9085"
+                           BackgroundColor="Transparent"
+                           VerticalOptions="Center"/>
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="RegisterFieldsLayout"
+                                 Spacing="12"
+                                 IsVisible="False">
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Full name"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="#2B2622"/>
+
+                    <Border StrokeShape="RoundRectangle 12"
+                            BackgroundColor="#FAF7F2"
+                            Stroke="#DDD4C7"
+                            Padding="14,2"
+                            HeightRequest="52">
+
                         <Entry x:Name="NameEntry"
-                               Placeholder="Your name"
-                               PlaceholderColor="#8E8CA7"
-                               TextColor="#F4F4F8"
-                               BackgroundColor="#0F0C29" />
+                               Placeholder="Your full name"
+                               TextColor="#1E1B18"
+                               PlaceholderColor="#9A9085"
+                               BackgroundColor="Transparent"/>
+                    </Border>
+                </VerticalStackLayout>
 
-                        <Label Text="Date of Birth" FontSize="14" TextColor="#F4F4F8" />
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Date of birth"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="#2B2622"/>
+
+                    <Border StrokeShape="RoundRectangle 12"
+                            BackgroundColor="#FAF7F2"
+                            Stroke="#DDD4C7"
+                            Padding="10,2">
+
                         <DatePicker x:Name="DobPicker"
-                                    TextColor="#F4F4F8"
-                                    BackgroundColor="#0F0C29" />
+                                    TextColor="#1E1B18"
+                                    BackgroundColor="Transparent"/>
+                    </Border>
+                </VerticalStackLayout>
 
-                        <Label Text="Institution Level" FontSize="14" TextColor="#F4F4F8" />
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Institution level"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="#2B2622"/>
+
+                    <Border StrokeShape="RoundRectangle 12"
+                            BackgroundColor="#FAF7F2"
+                            Stroke="#DDD4C7"
+                            Padding="10,2">
+
                         <Picker x:Name="InstitutionPicker"
                                 Title="Select level"
-                                TitleColor="#8E8CA7"
-                                TextColor="#F4F4F8"
-                                BackgroundColor="#0F0C29">
+                                TitleColor="#9A9085"
+                                TextColor="#1E1B18"
+                                BackgroundColor="Transparent">
                             <Picker.ItemsSource>
                                 <x:Array Type="{x:Type x:String}">
                                     <x:String>Primary</x:String>
@@ -71,47 +148,69 @@
                                 </x:Array>
                             </Picker.ItemsSource>
                         </Picker>
-                    </VerticalStackLayout>
-
-                    <!-- Shared Fields -->
-                    <Label Text="Email" FontSize="14" TextColor="#F4F4F8" />
-                    <Entry x:Name="EmailEntry"
-                           Placeholder="you@example.com"
-                           PlaceholderColor="#8E8CA7"
-                           TextColor="#F4F4F8"
-                           BackgroundColor="#0F0C29"
-                           Keyboard="Email" />
-
-                    <Label Text="Password" FontSize="14" TextColor="#F4F4F8" />
-                    <Entry x:Name="PasswordEntry"
-                           Placeholder="Enter password"
-                           PlaceholderColor="#8E8CA7"
-                           TextColor="#F4F4F8"
-                           BackgroundColor="#0F0C29"
-                           IsPassword="True" />
-
-                    <!-- Inline Error / Status Message -->
-                    <Label x:Name="ErrorLabel"
-                           Text=""
-                           FontSize="13"
-                           TextColor="#FF7675"
-                           IsVisible="False"
-                           LineBreakMode="WordWrap" />
-
-                    <Button x:Name="SubmitButton"
-                            Text="Sign In"
-                            BackgroundColor="#6C5CE7"
-                            TextColor="#F4F4F8"
-                            FontAttributes="Bold"
-                            CornerRadius="12"
-                            HeightRequest="48"
-                            Margin="0,8,0,0"
-                            Clicked="OnSubmitClicked" />
-
+                    </Border>
                 </VerticalStackLayout>
-            </Border>
+
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Password"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       TextColor="#2B2622"/>
+
+                <Border StrokeShape="RoundRectangle 12"
+                        BackgroundColor="#FAF7F2"
+                        Stroke="#DDD4C7"
+                        StrokeThickness="1"
+                        Padding="14,2,10,2"
+                        HeightRequest="52">
+
+                    <Grid ColumnDefinitions="*,Auto"
+                          VerticalOptions="Center">
+
+                        <Entry x:Name="PasswordEntry"
+                               IsPassword="True"
+                               Placeholder="Enter password"
+                               TextColor="#1E1B18"
+                               PlaceholderColor="#9A9085"
+                               BackgroundColor="Transparent"/>
+
+                        <Button x:Name="TogglePasswordButton"
+                                Grid.Column="1"
+                                Text="Show"
+                                FontSize="13"
+                                TextColor="#6E655B"
+                                BackgroundColor="Transparent"
+                                Padding="8,0"
+                                Clicked="OnTogglePasswordClicked"/>
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+
+            <Label x:Name="ErrorLabel"
+                   Text=""
+                   FontSize="13"
+                   TextColor="#B3261E"
+                   IsVisible="False"
+                   LineBreakMode="WordWrap"/>
+
+            <Button x:Name="SubmitButton"
+                    Text="Sign In"
+                    BackgroundColor="#1E1B18"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="12"
+                    HeightRequest="52"
+                    Margin="0,8,0,0"
+                    Clicked="OnSubmitClicked"/>
+
+            <Label Text="Your people. Your space. Your Zenova."
+                   FontSize="12"
+                   TextColor="#8B8175"
+                   HorizontalOptions="Center"
+                   Margin="0,12,0,0"/>
 
         </VerticalStackLayout>
     </ScrollView>
-
 </ContentPage>
