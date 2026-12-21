@@ -1,5 +1,7 @@
-using Zenova.Core.Pages;
+
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Storage;
+using Zenova.Core.Pages;
 using Zenova.Core.Services;
 
 namespace Zenova.Android;
@@ -9,8 +11,7 @@ public partial class AuthPage : ContentPage
     private readonly FirebaseAuthService _authService;
     private bool _isBusy;
 
-    public AuthPage()
-        : this(ResolveAuthService())
+    public AuthPage() : this(ResolveAuthService())
     {
     }
 
@@ -23,6 +24,7 @@ public partial class AuthPage : ContentPage
     private static FirebaseAuthService ResolveAuthService()
     {
         var services = Application.Current?.Handler?.MauiContext?.Services;
+
         return services?.GetService<FirebaseAuthService>()
             ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
     }
@@ -32,112 +34,80 @@ public partial class AuthPage : ContentPage
         if (_isBusy)
             return;
 
-        var email = EmailEntry.Text?.Trim() ?? string.Empty;
-        var password = PasswordEntry.Text ?? string.Empty;
+        string email = EmailEntry.Text?.Trim() ?? string.Empty;
+        string password = PasswordEntry.Text ?? string.Empty;
 
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password))
         {
-            await DisplayAlert("Missing fields", "Enter both your email and password.", "OK");
+            await DisplayAlert(
+                "Missing fields",
+                "Enter both your email and password.",
+                "OK");
             return;
         }
 
-        await SetBusyAsync(true);
+        await SetBusyAsync(true, sender);
+
         try
         {
             var result = await _authService.SignInAsync(email, password);
+
             if (!result.Success)
             {
-                await DisplayAlert("Sign in failed", result.Error, "OK");
+                await DisplayAlert("Sign in failed", result.Message, "OK");
                 return;
             }
 
-            await PersistSessionAsync(email);
+            string idToken = result.Token ?? string.Empty;
 
-            if (!result.IsEmailVerified)
+            if (string.IsNullOrWhiteSpace(idToken))
             {
-                var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
-                await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
+                await DisplayAlert(
+                    "Sign in failed",
+                    "Firebase did not return a valid login token.",
+                    "OK");
+                return;
+            }
+
+            await SaveSessionAsync(email, idToken);
+
+            bool verified =
+                await _authService.IsEmailVerifiedAsync(idToken);
+
+            if (!verified)
+            {
+                await Navigation.PushAsync(
+                    new VerifyEmailPage(_authService, email, idToken));
                 return;
             }
 
             await Navigation.PushAsync(new HomePage());
         }
-        finally
+        catch (Exception ex)
         {
-            await SetBusyAsync(false);
-        }
-    }
-
-    private async void OnRegisterClicked(object sender, EventArgs e)
-    {
-        if (_isBusy)
-            return;
-
-        var fullName = this.FindByName<Entry>("NameEntry")?.Text?.Trim() ?? string.Empty;
-        var email = EmailEntry.Text?.Trim() ?? string.Empty;
-        var password = PasswordEntry.Text ?? string.Empty;
-        var institution = this.FindByName<Picker>("InstitutionPicker")?.SelectedItem?.ToString() ?? string.Empty;
-        var dob = this.FindByName<DatePicker>("DobPicker")?.Date;
-
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-        {
-            await DisplayAlert("Missing fields", "Enter your email and password to register.", "OK");
-            return;
-        }
-
-        await SetBusyAsync(true);
-        try
-        {
-            var result = await _authService.RegisterAsync(email, password);
-            if (!result.Success)
-            {
-                await DisplayAlert("Registration failed", result.Error, "OK");
-                return;
-            }
-
-            await PersistSessionAsync(email);
-
-            // TODO: Persist student profile (fullName, dob, institution) in SQLite keyed by your user ID.
-            _ = fullName;
-            _ = institution;
-            _ = dob;
-
-            await DisplayAlert(
-                "Verify your email",
-                "We sent a verification link to your inbox. Verify it, then continue.",
-                "OK");
-
-            var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
-            await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
+            await DisplayAlert("Authentication error", ex.Message, "OK");
         }
         finally
         {
-            await SetBusyAsync(false);
+            await SetBusyAsync(false, sender);
         }
     }
 
-    private static async Task PersistSessionAsync(string email)
+    private async Task SaveSessionAsync(string email, string idToken)
     {
-        if (!string.IsNullOrWhiteSpace(email))
-            await SecureStorage.Default.SetAsync("zenova_email", email);
+        await SecureStorage.Default.SetAsync("zenova_email", email);
+        await SecureStorage.Default.SetAsync("zenova_id_token", idToken);
     }
 
-    private async Task SetBusyAsync(bool busy)
+    private async Task SetBusyAsync(bool busy, object? sender = null)
     {
         _isBusy = busy;
+
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (this.FindByName<VisualElement>("SignInButton") is { } signInBtn)
-                signInBtn.IsEnabled = !busy;
-
-            if (this.FindByName<VisualElement>("RegisterButton") is { } registerBtn)
-                registerBtn.IsEnabled = !busy;
-
-            if (this.FindByName<ActivityIndicator>("BusyIndicator") is { } indicator)
-            {
-                indicator.IsRunning = busy;
-                indicator.IsVisible = busy;
-            }
+            if (sender is Button button)
+                button.IsEnabled = !busy;
         });
     }
 }
