@@ -3,43 +3,20 @@ using Zenova.Core.Services;
 
 namespace Zenova.Android;
 
-public partial class VerifyEmailPage : ContentPage
+public partial class AuthPage : ContentPage
 {
     private readonly FirebaseAuthService _authService;
-    private readonly string _email;
-    private string _idToken;
     private bool _isBusy;
 
-    public VerifyEmailPage()
-        : this(ResolveAuthService(), string.Empty, string.Empty)
+    public AuthPage()
+        : this(ResolveAuthService())
     {
     }
 
-    public VerifyEmailPage(string email, string idToken)
-        : this(ResolveAuthService(), email, idToken)
-    {
-    }
-
-    public VerifyEmailPage(FirebaseAuthService authService, string email, string idToken)
+    public AuthPage(FirebaseAuthService authService)
     {
         InitializeComponent();
         _authService = authService;
-        _email = email;
-        _idToken = idToken;
-
-        EmailLabel.Text = string.IsNullOrWhiteSpace(_email)
-            ? "Check your email inbox for a verification link."
-            : $"Verification sent to {_email}.";
-    }
-
-    protected override async void OnAppearing()
-    {
-        base.OnAppearing();
-
-        if (string.IsNullOrWhiteSpace(_idToken))
-        {
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
-        }
     }
 
     private static FirebaseAuthService ResolveAuthService()
@@ -49,31 +26,36 @@ public partial class VerifyEmailPage : ContentPage
             ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
     }
 
-    private async void OnCheckVerifiedClicked(object sender, EventArgs e)
+    private async void OnSignInClicked(object sender, EventArgs e)
     {
         if (_isBusy)
             return;
 
-        if (string.IsNullOrWhiteSpace(_idToken))
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+        var email = EmailEntry.Text?.Trim() ?? string.Empty;
+        var password = PasswordEntry.Text ?? string.Empty;
 
-        if (string.IsNullOrWhiteSpace(_idToken))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            await DisplayAlert("Session expired", "Sign in again to check verification status.", "OK");
-            await Navigation.PopToRootAsync();
+            await DisplayAlert("Missing fields", "Enter both your email and password.", "OK");
             return;
         }
 
         await SetBusyAsync(true);
         try
         {
-            var verified = await _authService.IsEmailVerifiedAsync(_idToken);
-            if (!verified)
+            var result = await _authService.SignInAsync(email, password);
+            if (!result.Success)
             {
-                await DisplayAlert(
-                    "Not verified yet",
-                    "Your email isn't marked as verified yet. Open the link in your inbox or spam folder, then try again.",
-                    "OK");
+                await DisplayAlert("Sign in failed", result.Error, "OK");
+                return;
+            }
+
+            await PersistSessionAsync(email);
+
+            if (!result.IsEmailVerified)
+            {
+                var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+                await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
                 return;
             }
 
@@ -85,31 +67,47 @@ public partial class VerifyEmailPage : ContentPage
         }
     }
 
-    private async void OnResendClicked(object sender, EventArgs e)
+    private async void OnRegisterClicked(object sender, EventArgs e)
     {
         if (_isBusy)
             return;
 
-        if (string.IsNullOrWhiteSpace(_idToken))
-            _idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+        var fullName = this.FindByName<Entry>("NameEntry")?.Text?.Trim() ?? string.Empty;
+        var email = EmailEntry.Text?.Trim() ?? string.Empty;
+        var password = PasswordEntry.Text ?? string.Empty;
+        var institution = this.FindByName<Picker>("InstitutionPicker")?.SelectedItem?.ToString() ?? string.Empty;
+        var dob = this.FindByName<DatePicker>("DobPicker")?.Date;
 
-        if (string.IsNullOrWhiteSpace(_idToken))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            await DisplayAlert("Session expired", "Sign in again to resend a verification email.", "OK");
-            await Navigation.PopToRootAsync();
+            await DisplayAlert("Missing fields", "Enter your email and password to register.", "OK");
             return;
         }
 
         await SetBusyAsync(true);
         try
         {
-            var sent = await _authService.SendVerificationEmailAsync(_idToken);
+            var result = await _authService.RegisterAsync(email, password);
+            if (!result.Success)
+            {
+                await DisplayAlert("Registration failed", result.Error, "OK");
+                return;
+            }
+
+            await PersistSessionAsync(email);
+
+            // TODO: Persist student profile (fullName, dob, institution) in SQLite keyed by your user ID.
+            _ = fullName;
+            _ = institution;
+            _ = dob;
+
             await DisplayAlert(
-                sent ? "Link sent" : "Could not resend",
-                sent
-                    ? "A fresh verification email has been sent."
-                    : "Firebase rejected the resend request. Wait a moment and try again.",
+                "Verify your email",
+                "We sent a verification link to your inbox. Verify it, then continue.",
                 "OK");
+
+            var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+            await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
         }
         finally
         {
@@ -117,9 +115,10 @@ public partial class VerifyEmailPage : ContentPage
         }
     }
 
-    private async void OnBackToSignInClicked(object sender, EventArgs e)
+    private static async Task PersistSessionAsync(string email)
     {
-        await Navigation.PopAsync();
+        if (!string.IsNullOrWhiteSpace(email))
+            await SecureStorage.Default.SetAsync("zenova_email", email);
     }
 
     private async Task SetBusyAsync(bool busy)
@@ -127,10 +126,17 @@ public partial class VerifyEmailPage : ContentPage
         _isBusy = busy;
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            CheckVerifiedButton.IsEnabled = !busy;
-            ResendButton.IsEnabled = !busy;
-            BusyIndicator.IsRunning = busy;
-            BusyIndicator.IsVisible = busy;
+            if (this.FindByName<VisualElement>("SignInButton") is { } signInBtn)
+                signInBtn.IsEnabled = !busy;
+
+            if (this.FindByName<VisualElement>("RegisterButton") is { } registerBtn)
+                registerBtn.IsEnabled = !busy;
+
+            if (this.FindByName<ActivityIndicator>("BusyIndicator") is { } indicator)
+            {
+                indicator.IsRunning = busy;
+                indicator.IsVisible = busy;
+            }
         });
     }
 }
