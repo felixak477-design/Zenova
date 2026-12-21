@@ -50,11 +50,12 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            await PersistSessionAsync(result);
+            await PersistSessionAsync(email);
 
             if (!result.IsEmailVerified)
             {
-                await Navigation.PushAsync(new VerifyEmailPage(_authService, result.Email, result.IdToken));
+                var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+                await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
                 return;
             }
 
@@ -71,11 +72,11 @@ public partial class AuthPage : ContentPage
         if (_isBusy)
             return;
 
-        var fullName = NameEntry?.Text?.Trim() ?? string.Empty;
+        var fullName = this.FindByName<Entry>("NameEntry")?.Text?.Trim() ?? string.Empty;
         var email = EmailEntry.Text?.Trim() ?? string.Empty;
         var password = PasswordEntry.Text ?? string.Empty;
-        var institution = InstitutionPicker?.SelectedItem?.ToString() ?? string.Empty;
-        var dob = DobPicker?.Date;
+        var institution = this.FindByName<Picker>("InstitutionPicker")?.SelectedItem?.ToString() ?? string.Empty;
+        var dob = this.FindByName<DatePicker>("DobPicker")?.Date;
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
@@ -93,9 +94,9 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            await PersistSessionAsync(result);
+            await PersistSessionAsync(email);
 
-            // TODO: Persist student profile (fullName, dob, institution) in SQLite keyed by result.Uid.
+            // TODO: Persist student profile (fullName, dob, institution) in SQLite keyed by your user ID.
             _ = fullName;
             _ = institution;
             _ = dob;
@@ -105,7 +106,8 @@ public partial class AuthPage : ContentPage
                 "We sent a verification link to your inbox. Verify it, then continue.",
                 "OK");
 
-            await Navigation.PushAsync(new VerifyEmailPage(_authService, result.Email, result.IdToken));
+            var idToken = await SecureStorage.Default.GetAsync("zenova_id_token") ?? string.Empty;
+            await Navigation.PushAsync(new VerifyEmailPage(_authService, email, idToken));
         }
         finally
         {
@@ -113,19 +115,10 @@ public partial class AuthPage : ContentPage
         }
     }
 
-    private static async Task PersistSessionAsync(AuthResult result)
+    private static async Task PersistSessionAsync(string email)
     {
-        if (!string.IsNullOrWhiteSpace(result.IdToken))
-            await SecureStorage.Default.SetAsync("zenova_id_token", result.IdToken);
-
-        if (!string.IsNullOrWhiteSpace(result.RefreshToken))
-            await SecureStorage.Default.SetAsync("zenova_refresh_token", result.RefreshToken);
-
-        if (!string.IsNullOrWhiteSpace(result.Uid))
-            await SecureStorage.Default.SetAsync("zenova_uid", result.Uid);
-
-        if (!string.IsNullOrWhiteSpace(result.Email))
-            await SecureStorage.Default.SetAsync("zenova_email", result.Email);
+        if (!string.IsNullOrWhiteSpace(email))
+            await SecureStorage.Default.SetAsync("zenova_email", email);
     }
 
     private async Task SetBusyAsync(bool busy)
@@ -133,10 +126,17 @@ public partial class AuthPage : ContentPage
         _isBusy = busy;
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            SignInButton.IsEnabled = !busy;
-            RegisterButton.IsEnabled = !busy;
-            BusyIndicator.IsRunning = busy;
-            BusyIndicator.IsVisible = busy;
+            if (this.FindByName<VisualElement>("SignInButton") is { } signInBtn)
+                signInBtn.IsEnabled = !busy;
+
+            if (this.FindByName<VisualElement>("RegisterButton") is { } registerBtn)
+                registerBtn.IsEnabled = !busy;
+
+            if (this.FindByName<ActivityIndicator>("BusyIndicator") is { } indicator)
+            {
+                indicator.IsRunning = busy;
+                indicator.IsVisible = busy;
+            }
         });
     }
 }
