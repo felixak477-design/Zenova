@@ -1,29 +1,27 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Microsoft.Maui.Controls;
+using Microsoft.Extensions.DependencyInjection;
+using Zenova.Core.Services;
 
 namespace Zenova.Core.Pages;
 
 public partial class HomePage : ContentPage
 {
-    private readonly ObservableCollection<FeedPostItem> _posts = new();
-
+    private readonly AppwriteClientService? _appwrite;
     private FeedPostItem? _currentVisiblePost;
-    private string _selectedTopic = "All";
+    private bool _followingMode;
 
     public ObservableCollection<FeedPostItem> FilteredPosts { get; } = new();
 
-    public ObservableCollection<string> Topics { get; } = new()
+    public ObservableCollection<StoryItem> Stories { get; } = new()
     {
-        "All", "Design", "Cooking", "Outdoors", "Books", "Music"
-    };
-
-    public ObservableCollection<LiveRoomItem> LiveRooms { get; } = new()
-    {
-        new LiveRoomItem("Study Together", true, "12 people listening"),
-        new LiveRoomItem("Creative Space", false, "Live discussion"),
-        new LiveRoomItem("Book Club", true, "8 people listening")
+        new("You", "YO"),
+        new("maya_k", "MK"),
+        new("leo.design", "LD"),
+        new("sarah_p", "SP"),
+        new("sam_travels", "ST"),
+        new("chef_dan", "CD")
     };
 
     public HomePage()
@@ -31,57 +29,114 @@ public partial class HomePage : ContentPage
         InitializeComponent();
         BindingContext = this;
 
-        AddSamplePosts();
-        ApplyFilter("All");
+        _appwrite = Application.Current?
+            .Handler?.MauiContext?.Services
+            .GetService<AppwriteClientService>();
+
+        Loaded += async (_, _) => await LoadPostsAsync();
     }
 
-    private void AddSamplePosts()
+    private async Task LoadPostsAsync()
     {
-        _posts.Add(new FeedPostItem
+        if (_appwrite == null)
         {
-            AuthorHandle = "@amina",
-            MetaText = "University • 20 min ago",
-            BodyText = "Welcome to Zenova! Looking for study partners for exam preparation.",
-            TopicTag = "Books",
-            Comments = 4
-        });
-
-        _posts.Add(new FeedPostItem
-        {
-            AuthorHandle = "@brian",
-            MetaText = "Secondary • 1 hour ago",
-            BodyText = "Anyone sharing revision notes for physics and mathematics this term?",
-            TopicTag = "Design",
-            Comments = 2
-        });
-
-        _posts.Add(new FeedPostItem
-        {
-            AuthorHandle = "@inspiration",
-            MetaText = "Zenova community • Today",
-            QuoteText = "Your journey matters. Keep learning, keep growing.",
-            IsQuote = true,
-            TopicTag = "Books",
-            Comments = 6
-        });
-    }
-
-    private void ApplyFilter(string topic)
-    {
-        _selectedTopic = topic;
-        FilteredPosts.Clear();
-
-        foreach (var post in _posts)
-        {
-            if (topic == "All" ||
-                string.Equals(post.TopicTag, topic,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                FilteredPosts.Add(post);
-            }
+            await DisplayAlert("Connection",
+                "Appwrite service is not available.", "OK");
+            return;
         }
 
-        _currentVisiblePost = FilteredPosts.FirstOrDefault();
+        try
+        {
+            var posts = await _appwrite.GetPostsAsync();
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                FilteredPosts.Clear();
+
+                foreach (var item in posts)
+                {
+                    FilteredPosts.Add(new FeedPostItem
+                    {
+                        PostId = item.PostId,
+                        AuthorId = item.AuthorId,
+                        AuthorHandle = "@" + item.AuthorName.Replace(" ", ""),
+                        AuthorInitials = GetInitials(item.AuthorName),
+                        MetaText = item.CreatedAtUtc.ToLocalTime()
+                            .ToString("dd MMM • HH:mm"),
+                        BodyText = item.Caption,
+                        QuoteText = item.QuoteText ?? "",
+                        IsQuote = !string.IsNullOrWhiteSpace(item.QuoteText),
+                        ImageUrl = item.MediaUrl,
+                        TopicTag = item.TopicTag
+                    });
+                }
+
+                _currentVisiblePost = FilteredPosts.FirstOrDefault();
+            });
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Feed error", ex.Message, "OK");
+        }
+    }
+
+    private static string GetInitials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "Z";
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    private async void OnPlusClicked(object? sender, EventArgs e)
+    {
+        string? content = await DisplayPromptAsync(
+            "Create a post",
+            "What would you like to share?",
+            "Publish",
+            "Cancel",
+            "Write something...",
+            maxLength: 3000);
+
+        if (string.IsNullOrWhiteSpace(content))
+            return;
+
+        if (_appwrite == null)
+        {
+            await DisplayAlert("Error", "Appwrite is unavailable.", "OK");
+            return;
+        }
+
+        try
+        {
+            await _appwrite.CreatePostAsync(content, "All");
+            await LoadPostsAsync();
+
+            await DisplayAlert("Published",
+                "Your post has been saved to Zenova.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Could not publish", ex.Message, "OK");
+        }
+    }
+
+    private async void OnForYouClicked(object? sender, EventArgs e)
+    {
+        _followingMode = false;
+        ForYouButton.BackgroundColor = Color.FromArgb("#6C5CE7");
+        FollowingButton.BackgroundColor = Color.FromArgb("#292449");
+        await LoadPostsAsync();
+    }
+
+    private async void OnFollowingClicked(object? sender, EventArgs e)
+    {
+        _followingMode = true;
+        FollowingButton.BackgroundColor = Color.FromArgb("#6C5CE7");
+        ForYouButton.BackgroundColor = Color.FromArgb("#292449");
+
+        await DisplayAlert("Following",
+            "The Following feed will be connected when the follow system is implemented.",
+            "OK");
     }
 
     private void OnFeedScrolled(object? sender, ItemsViewScrolledEventArgs e)
@@ -89,17 +144,7 @@ public partial class HomePage : ContentPage
         if (e.FirstVisibleItemIndex >= 0 &&
             e.FirstVisibleItemIndex < FilteredPosts.Count)
         {
-            _currentVisiblePost =
-                FilteredPosts[e.FirstVisibleItemIndex];
-        }
-    }
-
-    private void OnTopicClicked(object? sender, EventArgs e)
-    {
-        if (sender is Button button &&
-            button.CommandParameter is string topic)
-        {
-            ApplyFilter(topic);
+            _currentVisiblePost = FilteredPosts[e.FirstVisibleItemIndex];
         }
     }
 
@@ -113,103 +158,58 @@ public partial class HomePage : ContentPage
         }
     }
 
-    private void OnPostClicked(object? sender, EventArgs e)
-    {
-        string? content = PostEntry.Text?.Trim();
-
-        if (string.IsNullOrWhiteSpace(content))
-            return;
-
-        var post = new FeedPostItem
-        {
-            AuthorHandle = "@you",
-            MetaText = "Just now",
-            BodyText = content,
-            TopicTag = _selectedTopic == "All"
-                ? "Books"
-                : _selectedTopic,
-            Comments = 0
-        };
-
-        _posts.Insert(0, post);
-        PostEntry.Text = string.Empty;
-
-        ApplyFilter(_selectedTopic);
-    }
-
-    // MESSAGES
-    private async void OnMessagesClicked(object? sender, EventArgs e)
-    {
-        string? imageUrl = _currentVisiblePost?.ImageUrl;
-        string? postText = _currentVisiblePost?.BodyText;
-
-        await Navigation.PushAsync(
-            new MessagesPage(imageUrl, postText));
-    }
-
-    // ALERT
     private async void OnAlertClicked(object? sender, EventArgs e)
     {
-        await DisplayAlert(
-            "Alerts",
-            "Your notifications will appear here.",
-            "OK");
+        await DisplayAlert("Alerts",
+            "Notifications will appear here.", "OK");
     }
 
-    // MENU: PROFILE AND SETTINGS
-    private async void OnMenuClicked(object? sender, EventArgs e)
+    private async void OnMessagesClicked(object? sender, EventArgs e)
     {
-        string? choice = await DisplayActionSheet(
-            "Zenova Menu",
-            "Cancel",
-            null,
-            "Profile",
-            "Settings");
+        await Navigation.PushAsync(
+            new MessagesPage(
+                _currentVisiblePost?.ImageUrl,
+                _currentVisiblePost?.BodyText));
+    }
 
-        if (choice == "Profile")
-        {
-            await Navigation.PushAsync(new ProfilePage());
-        }
-        else if (choice == "Settings")
-        {
-            await DisplayAlert(
-                "Settings",
-                "The Settings page will be connected next.",
-                "OK");
-        }
+    private async void OnSearchClicked(object? sender, EventArgs e)
+    {
+        await DisplayAlert("Search",
+            "Search will be connected next.", "OK");
+    }
+
+    private async void OnReelsClicked(object? sender, EventArgs e)
+    {
+        await DisplayAlert("Reels",
+            "Reels will be connected next.", "OK");
+    }
+
+    private async void OnProfileClicked(object? sender, EventArgs e)
+    {
+        await Navigation.PushAsync(new ProfilePage());
     }
 }
 
-public record LiveRoomItem(
-    string Title,
-    bool IsAudio,
-    string StatusText
-);
+public record StoryItem(string Name, string Initials);
 
 public class FeedPostItem : INotifyPropertyChanged
 {
     private bool _isLiked;
     private int _likes;
 
-    public string AuthorHandle { get; set; } = string.Empty;
-    public string MetaText { get; set; } = string.Empty;
-    public string BodyText { get; set; } = string.Empty;
-    public string QuoteText { get; set; } = string.Empty;
+    public string PostId { get; set; } = "";
+    public string AuthorId { get; set; } = "";
+    public string AuthorHandle { get; set; } = "";
+    public string AuthorInitials { get; set; } = "";
+    public string MetaText { get; set; } = "";
+    public string BodyText { get; set; } = "";
+    public string QuoteText { get; set; } = "";
     public string? ImageUrl { get; set; }
-    public string ImageCaption { get; set; } = string.Empty;
     public string TopicTag { get; set; } = "All";
-    public int Comments { get; set; }
 
     public bool IsQuote { get; set; }
-
-    public bool HasBody =>
-        !string.IsNullOrWhiteSpace(BodyText);
-
-    public bool HasImage =>
-        !string.IsNullOrWhiteSpace(ImageUrl);
-
-    public bool HasCaption =>
-        !string.IsNullOrWhiteSpace(ImageCaption);
+    public bool HasBody => !string.IsNullOrWhiteSpace(BodyText);
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
 
     public bool IsLiked
     {
@@ -236,15 +236,14 @@ public class FeedPostItem : INotifyPropertyChanged
     }
 
     public string LikeButtonText =>
-        IsLiked ? $"♥ {Likes} Liked" : $"♡ {Likes} Like";
+        IsLiked ? $"♥ {Likes}" : $"♡ {Likes}";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void OnPropertyChanged(
         [CallerMemberName] string? propertyName = null)
     {
-        PropertyChanged?.Invoke(
-            this,
+        PropertyChanged?.Invoke(this,
             new PropertyChangedEventArgs(propertyName));
     }
 }
