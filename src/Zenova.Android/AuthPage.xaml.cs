@@ -158,12 +158,18 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            await RegisterAccountAsync(
-                email,
-                password,
-                fullName,
-                institution,
-                DobPicker.Date);
+            if (DobPicker.Date is not DateTime dateOfBirth)
+{
+    ShowError("Please select your date of birth.");
+    return;
+}
+
+await RegisterAccountAsync(
+    email,
+    password,
+    fullName,
+    institution,
+    dateOfBirth);
         }
         else
         {
