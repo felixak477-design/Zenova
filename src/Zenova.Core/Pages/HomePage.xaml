@@ -5,31 +5,17 @@
     BackgroundColor="#0F0C29"
     Title="Zenova">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
 
-        <VerticalStackLayout Grid.Row="0" Spacing="14" Padding="16,12">
+        <!-- HEADER -->
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="14"
+                             Padding="16,12">
 
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                <Label Text="Zenova"
-                       FontSize="27"
-                       FontAttributes="Bold"
-                       TextColor="#F4F4F8"
-                       VerticalOptions="Center"/>
-
-                <Button Grid.Column="1"
-                        Text="Rules"
-                        Clicked="OnRulesClicked"
-                        BackgroundColor="#1C1938"
-                        TextColor="#A29BFE"
-                        CornerRadius="10"/>
-
-                <Button Grid.Column="2"
-                        Text="Profile"
-                        Clicked="OnProfileClicked"
-                        BackgroundColor="#6C5CE7"
-                        TextColor="White"
-                        CornerRadius="10"/>
-            </Grid>
+            <Label Text="Zenova"
+                   FontSize="27"
+                   FontAttributes="Bold"
+                   TextColor="#F4F4F8"/>
 
             <Label Text="Live rooms"
                    FontSize="17"
@@ -59,8 +45,7 @@
                                 <Label Text="{Binding Title}"
                                        FontSize="13"
                                        FontAttributes="Bold"
-                                       TextColor="White"
-                                       LineBreakMode="TailTruncation"/>
+                                       TextColor="White"/>
                                 <Label Text="{Binding StatusText}"
                                        FontSize="11"
                                        TextColor="#A29BFE"/>
@@ -92,11 +77,13 @@
 
         </VerticalStackLayout>
 
+        <!-- FEED -->
         <CollectionView x:Name="FeedCollectionView"
                         Grid.Row="1"
                         ItemsSource="{Binding FilteredPosts}"
                         SelectionMode="None"
-                        Margin="12,0">
+                        Margin="12,0"
+                        Scrolled="OnFeedScrolled">
 
             <CollectionView.ItemTemplate>
                 <DataTemplate>
@@ -146,8 +133,7 @@
                             <Label Text="{Binding BodyText}"
                                    IsVisible="{Binding HasBody}"
                                    FontSize="15"
-                                   TextColor="#F4F4F8"
-                                   LineBreakMode="WordWrap"/>
+                                   TextColor="#F4F4F8"/>
 
                             <Border IsVisible="{Binding IsQuote}"
                                     BackgroundColor="#292449"
@@ -200,15 +186,17 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
+        <!-- POST COMPOSER -->
         <Border Grid.Row="2"
                 BackgroundColor="#1C1938"
                 Stroke="#2E2A54"
                 StrokeThickness="1"
                 Padding="10"
-                Margin="12,5,12,12"
+                Margin="12,5,12,8"
                 StrokeShape="RoundRectangle 14">
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8">
                 <Entry x:Name="PostEntry"
                        Placeholder="Share something with Zenova..."
                        PlaceholderColor="#85819F"
@@ -222,6 +210,41 @@
                         CornerRadius="10"/>
             </Grid>
         </Border>
+
+        <!-- BOTTOM NAVIGATION -->
+        <Grid Grid.Row="3"
+              ColumnDefinitions="*,*,*,*"
+              BackgroundColor="#191632"
+              Padding="4,8"
+              ColumnSpacing="2">
+
+            <Button Text="⌂&#10;Home"
+                    FontSize="12"
+                    BackgroundColor="Transparent"
+                    TextColor="#A29BFE"
+                    FontAttributes="Bold"/>
+
+            <Button Grid.Column="1"
+                    Text="✉&#10;Messages"
+                    FontSize="12"
+                    BackgroundColor="Transparent"
+                    TextColor="#C5C0DF"
+                    Clicked="OnMessagesClicked"/>
+
+            <Button Grid.Column="2"
+                    Text="♧&#10;Alert"
+                    FontSize="12"
+                    BackgroundColor="Transparent"
+                    TextColor="#C5C0DF"
+                    Clicked="OnAlertClicked"/>
+
+            <Button Grid.Column="3"
+                    Text="☰&#10;Menu"
+                    FontSize="12"
+                    BackgroundColor="Transparent"
+                    TextColor="#C5C0DF"
+                    Clicked="OnMenuClicked"/>
+        </Grid>
 
     </Grid>
 </ContentPage>
