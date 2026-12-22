@@ -1,3 +1,4 @@
+
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +22,20 @@ public sealed class AppwriteClientService
         public string UserId { get; init; } = "";
         public string Email { get; init; } = "";
         public string Name { get; init; } = "";
+    }
+
+    public sealed class PostRecord
+    {
+        public string PostId { get; init; } = "";
+        public string AuthorId { get; init; } = "";
+        public string AuthorName { get; init; } = "";
+        public string Caption { get; init; } = "";
+        public string? QuoteText { get; init; }
+        public string? MediaFileId { get; init; }
+        public string? MediaUrl { get; init; }
+        public bool IsVideo { get; init; }
+        public string TopicTag { get; init; } = "All";
+        public DateTime CreatedAtUtc { get; init; }
     }
 
     public async Task<AuthResult> RegisterAsync(
@@ -59,40 +74,28 @@ public sealed class AppwriteClientService
             if (!sessionResult.Success)
                 return sessionResult;
 
-            try
-            {
-                using var profile = await SendAsync(
-                    HttpMethod.Post,
-                    $"/tablesdb/{DatabaseId}/tables/profiles/rows",
-                    new
-                    {
-                        rowId = userId,
-                        data = new
-                        {
-                            displayName = fullName,
-                            institutionLevel,
-                            dateOfBirth = dateOfBirth.Date
-                                .ToString("yyyy-MM-ddT00:00:00.000Z"),
-                            createdAt = DateTime.UtcNow.ToString("O")
-                        },
-                        permissions = new[]
-                        {
-                            $"read(\"user:{userId}\")",
-                            $"update(\"user:{userId}\")",
-                            $"delete(\"user:{userId}\")"
-                        }
-                    },
-                    true);
-
-                if (!profile.IsSuccessStatusCode)
+            using var profile = await SendAsync(
+                HttpMethod.Post,
+                $"/tablesdb/{DatabaseId}/tables/profiles/rows",
+                new
                 {
-                    // Profile creation can be retried later.
-                }
-            }
-            catch
-            {
-                // Keep the successfully created account.
-            }
+                    rowId = userId,
+                    data = new
+                    {
+                        displayName = fullName,
+                        institutionLevel,
+                        dateOfBirth = dateOfBirth.Date
+                            .ToString("yyyy-MM-ddT00:00:00.000Z"),
+                        createdAt = DateTime.UtcNow.ToString("O")
+                    },
+                    permissions = new[]
+                    {
+                        $"read(\"user:{userId}\")",
+                        $"update(\"user:{userId}\")",
+                        $"delete(\"user:{userId}\")"
+                    }
+                },
+                true);
 
             return new AuthResult
             {
@@ -109,11 +112,8 @@ public sealed class AppwriteClientService
         }
     }
 
-    public Task<AuthResult> SignInAsync(
-        string email, string password)
-    {
-        return CreateEmailSessionAsync(email, password);
-    }
+    public Task<AuthResult> SignInAsync(string email, string password)
+        => CreateEmailSessionAsync(email, password);
 
     private async Task<AuthResult> CreateEmailSessionAsync(
         string email, string password)
@@ -140,17 +140,17 @@ public sealed class AppwriteClientService
             if (string.IsNullOrWhiteSpace(secret))
                 return Failure("Appwrite did not return a login session.");
 
-            await SecureStorage.Default.SetAsync(
-                SessionKey, secret);
-
-            await SecureStorage.Default.SetAsync(
-                "zenova_email", email);
+            await SecureStorage.Default.SetAsync(SessionKey, secret);
+            await SecureStorage.Default.SetAsync("zenova_email", email);
 
             var user = await GetCurrentUserAsync();
 
             if (user == null)
+            {
+                SecureStorage.Default.Remove(SessionKey);
                 return Failure(
                     "The session was created, but the account could not be loaded.");
+            }
 
             return new AuthResult
             {
@@ -173,10 +173,7 @@ public sealed class AppwriteClientService
         try
         {
             using var response = await SendAsync(
-                HttpMethod.Get,
-                "/account",
-                null,
-                true);
+                HttpMethod.Get, "/account", null, true);
 
             if (!response.IsSuccessStatusCode)
                 return null;
@@ -198,6 +195,122 @@ public sealed class AppwriteClientService
         {
             return null;
         }
+    }
+
+    public async Task CreatePostAsync(
+        string caption, string topicTag = "All")
+    {
+        if (string.IsNullOrWhiteSpace(caption))
+            throw new ArgumentException(
+                "Write something before publishing.");
+
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Your session has expired. Please sign in again.");
+
+        string authorName = string.IsNullOrWhiteSpace(user.Value.Name)
+            ? user.Value.Email
+            : user.Value.Name;
+
+        var data = new Dictionary<string, object?>
+        {
+            ["authorId"] = user.Value.UserId,
+            ["authorName"] = authorName,
+            ["caption"] = caption.Trim(),
+            ["isVideo"] = false,
+            ["topicTag"] = string.IsNullOrWhiteSpace(topicTag)
+                ? "All" : topicTag,
+            ["createdAt"] = DateTime.UtcNow.ToString("O")
+        };
+
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            $"/tablesdb/{DatabaseId}/tables/posts/rows",
+            new
+            {
+                rowId = Guid.NewGuid().ToString("N"),
+                data,
+                permissions = new[]
+                {
+                    "read(\"users\")",
+                    $"update(\"user:{user.Value.UserId}\")",
+                    $"delete(\"user:{user.Value.UserId}\")"
+                }
+            },
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+    }
+
+    public async Task<List<PostRecord>> GetPostsAsync(int limit = 100)
+    {
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in to view the Zenova feed.");
+
+        int safeLimit = Math.Clamp(limit, 1, 100);
+
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/posts/rows?limit={safeLimit}",
+            null,
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+
+        using var doc = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var result = new List<PostRecord>();
+
+        if (!doc.RootElement.TryGetProperty("rows", out var rows) ||
+            rows.ValueKind != JsonValueKind.Array)
+            return result;
+
+        foreach (var row in rows.EnumerateArray())
+        {
+            var data = row.TryGetProperty("data", out var rowData)
+                ? rowData : row;
+
+            string createdText = ReadString(data, "createdAt");
+
+            DateTime createdAt = DateTime.TryParse(
+                createdText,
+                null,
+                System.Globalization.DateTimeStyles.AdjustToUniversal |
+                System.Globalization.DateTimeStyles.AssumeUniversal,
+                out var parsed)
+                    ? parsed.ToUniversalTime()
+                    : DateTime.MinValue;
+
+            result.Add(new PostRecord
+            {
+                PostId = ReadString(row, "$id"),
+                AuthorId = ReadString(data, "authorId"),
+                AuthorName = ReadString(data, "authorName"),
+                Caption = ReadString(data, "caption"),
+                QuoteText = ReadNullableString(data, "quoteText"),
+                MediaFileId = ReadNullableString(data, "mediaFileId"),
+                MediaUrl = ReadNullableString(data, "mediaUrl"),
+                IsVideo = ReadBool(data, "isVideo"),
+                TopicTag = string.IsNullOrWhiteSpace(
+                    ReadString(data, "topicTag"))
+                        ? "All" : ReadString(data, "topicTag"),
+                CreatedAtUtc = createdAt
+            });
+        }
+
+        return result
+            .OrderByDescending(p => p.CreatedAtUtc)
+            .ToList();
     }
 
     public async Task SignOutAsync()
@@ -226,9 +339,7 @@ public sealed class AppwriteClientService
         using var request = new HttpRequestMessage(
             method, Endpoint + path);
 
-        request.Headers.Add(
-            "X-Appwrite-Project", ProjectId);
-
+        request.Headers.Add("X-Appwrite-Project", ProjectId);
         request.Headers.Accept.Add(
             new MediaTypeWithQualityHeaderValue("application/json"));
 
@@ -237,11 +348,13 @@ public sealed class AppwriteClientService
             string? session =
                 await SecureStorage.Default.GetAsync(SessionKey);
 
-            if (!string.IsNullOrWhiteSpace(session))
-            {
-                request.Headers.Add(
-                    "X-Appwrite-Session", session);
-            }
+            if (string.IsNullOrWhiteSpace(session))
+                throw new InvalidOperationException(
+                    "You are not signed in. Please sign in again.");
+
+            request.Headers.TryAddWithoutValidation(
+                "Cookie",
+                $"a_session_{ProjectId}={session}");
         }
 
         if (body != null)
@@ -257,6 +370,29 @@ public sealed class AppwriteClientService
         return await _http.SendAsync(request);
     }
 
+    private static string ReadString(
+        JsonElement element, string name)
+    {
+        return element.TryGetProperty(name, out var value) &&
+               value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? ""
+            : "";
+    }
+
+    private static string? ReadNullableString(
+        JsonElement element, string name)
+    {
+        string value = ReadString(element, name);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private static bool ReadBool(
+        JsonElement element, string name)
+    {
+        return element.TryGetProperty(name, out var value) &&
+               value.ValueKind == JsonValueKind.True;
+    }
+
     private static async Task<string> ReadErrorAsync(
         HttpResponseMessage response)
     {
@@ -268,16 +404,14 @@ public sealed class AppwriteClientService
 
             if (doc.RootElement.TryGetProperty(
                 "message", out var message))
-            {
                 return message.GetString()
                     ?? "Appwrite request failed.";
-            }
         }
         catch
         {
         }
 
-        return $"Appwrite request failed ({(int)response.StatusCode}).";
+        return $"Appwrite request failed ({(int)response.StatusCode}): {body}";
     }
 
     private static AuthResult Failure(string message)
