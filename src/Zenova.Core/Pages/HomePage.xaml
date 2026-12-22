@@ -5,108 +5,150 @@
     BackgroundColor="#0F0C29"
     Title="Zenova">
 
-    <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- HEADER -->
-        <VerticalStackLayout Grid.Row="0"
-                             Spacing="14"
-                             Padding="16,12">
+        <!-- TOP BAR -->
+        <Grid Grid.Row="0"
+              Padding="16,12"
+              ColumnDefinitions="*,Auto,Auto,Auto"
+              ColumnSpacing="22">
 
             <Label Text="Zenova"
                    FontSize="27"
                    FontAttributes="Bold"
-                   TextColor="#F4F4F8"/>
+                   TextColor="#F4F4F8"
+                   VerticalOptions="Center"/>
 
-            <Label Text="Live rooms"
-                   FontSize="17"
-                   FontAttributes="Bold"
-                   TextColor="#F4F4F8"/>
+            <Button Grid.Column="1"
+                    Text="+"
+                    FontSize="28"
+                    BackgroundColor="Transparent"
+                    TextColor="#A29BFE"
+                    Clicked="OnPlusClicked"/>
 
-            <CollectionView ItemsSource="{Binding LiveRooms}"
-                            HeightRequest="105"
+            <Button Grid.Column="2"
+                    Text="♧"
+                    FontSize="23"
+                    BackgroundColor="Transparent"
+                    TextColor="White"
+                    Clicked="OnAlertClicked"/>
+
+            <Button Grid.Column="3"
+                    Text="➤"
+                    FontSize="23"
+                    BackgroundColor="Transparent"
+                    TextColor="White"
+                    Clicked="OnMessagesClicked"/>
+        </Grid>
+
+        <!-- MAIN FEED -->
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,Auto,*">
+
+            <!-- STORIES -->
+            <CollectionView Grid.Row="0"
+                            ItemsSource="{Binding Stories}"
+                            HeightRequest="112"
                             SelectionMode="None">
+
                 <CollectionView.ItemsLayout>
                     <LinearItemsLayout Orientation="Horizontal"
-                                       ItemSpacing="10"/>
+                                       ItemSpacing="13"/>
                 </CollectionView.ItemsLayout>
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border BackgroundColor="#1C1938"
-                                Stroke="#2E2A54"
-                                StrokeThickness="1"
-                                StrokeShape="RoundRectangle 14"
-                                WidthRequest="145"
-                                Padding="10">
-                            <VerticalStackLayout Spacing="5">
-                                <Label Text="{Binding IsAudio, StringFormat='🎙 {0}'}"
-                                       FontSize="12"
-                                       TextColor="#A29BFE"/>
-                                <Label Text="{Binding Title}"
-                                       FontSize="13"
-                                       FontAttributes="Bold"
-                                       TextColor="White"/>
-                                <Label Text="{Binding StatusText}"
-                                       FontSize="11"
-                                       TextColor="#A29BFE"/>
-                            </VerticalStackLayout>
-                        </Border>
+                        <VerticalStackLayout WidthRequest="67"
+                                             Spacing="5"
+                                             HorizontalOptions="Center">
+
+                            <Border WidthRequest="62"
+                                    HeightRequest="62"
+                                    Stroke="#A29BFE"
+                                    StrokeThickness="2"
+                                    StrokeShape="RoundRectangle 31"
+                                    Padding="3">
+                                <Border BackgroundColor="#292449"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 28">
+                                    <Label Text="{Binding Initials}"
+                                           TextColor="White"
+                                           FontSize="18"
+                                           FontAttributes="Bold"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center"/>
+                                </Border>
+                            </Border>
+
+                            <Label Text="{Binding Name}"
+                                   TextColor="#F4F4F8"
+                                   FontSize="11"
+                                   HorizontalTextAlignment="Center"
+                                   LineBreakMode="TailTruncation"/>
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <CollectionView ItemsSource="{Binding Topics}"
-                            HeightRequest="42"
-                            SelectionMode="None">
-                <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Horizontal"
-                                       ItemSpacing="8"/>
-                </CollectionView.ItemsLayout>
+            <!-- FEED TABS -->
+            <Grid Grid.Row="1"
+                  Padding="12,8"
+                  ColumnDefinitions="*,*">
+
+                <Button x:Name="ForYouButton"
+                        Text="For You"
+                        BackgroundColor="#6C5CE7"
+                        TextColor="White"
+                        CornerRadius="12"
+                        Clicked="OnForYouClicked"/>
+
+                <Button x:Name="FollowingButton"
+                        Grid.Column="1"
+                        Text="Following"
+                        BackgroundColor="#292449"
+                        TextColor="#C7C5DC"
+                        CornerRadius="12"
+                        Clicked="OnFollowingClicked"/>
+            </Grid>
+
+            <!-- POSTS -->
+            <CollectionView x:Name="FeedCollectionView"
+                            Grid.Row="2"
+                            ItemsSource="{Binding FilteredPosts}"
+                            SelectionMode="None"
+                            Scrolled="OnFeedScrolled">
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="30"
+                                         Spacing="10"
+                                         VerticalOptions="Center">
+                        <Label Text="No posts yet"
+                               TextColor="White"
+                               FontSize="20"
+                               HorizontalTextAlignment="Center"/>
+                        <Label Text="Be the first to share something with Zenova."
+                               TextColor="#A29BFE"
+                               HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Button Text="{Binding .}"
-                                CommandParameter="{Binding .}"
-                                Clicked="OnTopicClicked"
-                                BackgroundColor="#292449"
-                                TextColor="#F4F4F8"
-                                CornerRadius="18"
-                                Padding="15,5"/>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                        <VerticalStackLayout Padding="14,14"
+                                             Spacing="10">
 
-        </VerticalStackLayout>
-
-        <!-- FEED -->
-        <CollectionView x:Name="FeedCollectionView"
-                        Grid.Row="1"
-                        ItemsSource="{Binding FilteredPosts}"
-                        SelectionMode="None"
-                        Margin="12,0"
-                        Scrolled="OnFeedScrolled">
-
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border BackgroundColor="#1C1938"
-                            Stroke="#2E2A54"
-                            StrokeThickness="1"
-                            StrokeShape="RoundRectangle 16"
-                            Padding="14"
-                            Margin="0,0,0,12">
-
-                        <VerticalStackLayout Spacing="10">
-
+                            <!-- AUTHOR -->
                             <Grid ColumnDefinitions="42,*,Auto"
                                   ColumnSpacing="10">
 
                                 <Border BackgroundColor="#6C5CE7"
-                                        StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 21"
+                                        WidthRequest="42"
                                         HeightRequest="42"
-                                        WidthRequest="42">
-                                    <Label Text="{Binding AuthorHandle}"
-                                           FontSize="10"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 21">
+                                    <Label Text="{Binding AuthorInitials}"
                                            TextColor="White"
+                                           FontAttributes="Bold"
                                            HorizontalOptions="Center"
                                            VerticalOptions="Center"/>
                                 </Border>
@@ -115,26 +157,28 @@
                                                      Spacing="2"
                                                      VerticalOptions="Center">
                                     <Label Text="{Binding AuthorHandle}"
+                                           TextColor="White"
                                            FontAttributes="Bold"
-                                           FontSize="14"
-                                           TextColor="White"/>
+                                           FontSize="14"/>
                                     <Label Text="{Binding MetaText}"
-                                           FontSize="11"
-                                           TextColor="#A29BFE"/>
+                                           TextColor="#A29BFE"
+                                           FontSize="11"/>
                                 </VerticalStackLayout>
 
                                 <Label Grid.Column="2"
                                        Text="•••"
-                                       FontSize="18"
                                        TextColor="#A29BFE"
+                                       FontSize="18"
                                        VerticalOptions="Center"/>
                             </Grid>
 
+                            <!-- TEXT -->
                             <Label Text="{Binding BodyText}"
                                    IsVisible="{Binding HasBody}"
-                                   FontSize="15"
-                                   TextColor="#F4F4F8"/>
+                                   TextColor="#F4F4F8"
+                                   FontSize="15"/>
 
+                            <!-- QUOTE -->
                             <Border IsVisible="{Binding IsQuote}"
                                     BackgroundColor="#292449"
                                     Stroke="#6C5CE7"
@@ -142,108 +186,94 @@
                                     StrokeShape="RoundRectangle 12"
                                     Padding="16">
                                 <Label Text="{Binding QuoteText}"
-                                       FontSize="19"
-                                       FontAttributes="Italic"
-                                       TextColor="#F4F4F8"/>
+                                       TextColor="White"
+                                       FontSize="18"
+                                       FontAttributes="Italic"/>
                             </Border>
 
+                            <!-- MEDIA PLACEHOLDER FOR MEDIA POSTS -->
                             <Image Source="{Binding ImageUrl}"
                                    IsVisible="{Binding HasImage}"
                                    Aspect="AspectFill"
                                    HeightRequest="240"/>
 
-                            <Label Text="{Binding ImageCaption}"
-                                   IsVisible="{Binding HasCaption}"
-                                   FontSize="11"
-                                   TextColor="#A29BFE"/>
-
-                            <Grid ColumnDefinitions="*,Auto,Auto"
-                                  ColumnSpacing="16">
+                            <!-- ACTIONS -->
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto"
+                                  ColumnSpacing="17">
 
                                 <Button Text="{Binding LikeButtonText}"
-                                        Clicked="OnLikeClicked"
                                         CommandParameter="{Binding .}"
+                                        Clicked="OnLikeClicked"
                                         BackgroundColor="Transparent"
                                         TextColor="#FF6B81"
-                                        HorizontalOptions="Start"/>
+                                        Padding="0"/>
 
                                 <Label Grid.Column="1"
-                                       Text="{Binding Comments, StringFormat='💬 {0}'}"
-                                       FontSize="13"
+                                       Text="♡ Comment"
                                        TextColor="#C7C5DC"
                                        VerticalOptions="Center"/>
 
                                 <Label Grid.Column="2"
-                                       Text="{Binding TopicTag}"
-                                       FontSize="11"
+                                       Text="↗ Share"
+                                       TextColor="#C7C5DC"
+                                       VerticalOptions="Center"/>
+
+                                <Label Grid.Column="4"
+                                       Text="♧"
                                        TextColor="#A29BFE"
+                                       FontSize="20"
                                        VerticalOptions="Center"/>
                             </Grid>
 
+                            <BoxView HeightRequest="1"
+                                     BackgroundColor="#302B50"
+                                     Margin="0,5,0,0"/>
+
                         </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-
-        <!-- POST COMPOSER -->
-        <Border Grid.Row="2"
-                BackgroundColor="#1C1938"
-                Stroke="#2E2A54"
-                StrokeThickness="1"
-                Padding="10"
-                Margin="12,5,12,8"
-                StrokeShape="RoundRectangle 14">
-
-            <Grid ColumnDefinitions="*,Auto"
-                  ColumnSpacing="8">
-                <Entry x:Name="PostEntry"
-                       Placeholder="Share something with Zenova..."
-                       PlaceholderColor="#85819F"
-                       TextColor="White"/>
-
-                <Button Grid.Column="1"
-                        Text="Post"
-                        Clicked="OnPostClicked"
-                        BackgroundColor="#6C5CE7"
-                        TextColor="White"
-                        CornerRadius="10"/>
-            </Grid>
-        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
 
         <!-- BOTTOM NAVIGATION -->
-        <Grid Grid.Row="3"
-              ColumnDefinitions="*,*,*,*"
+        <Grid Grid.Row="2"
+              ColumnDefinitions="*,*,*,*,*"
               BackgroundColor="#191632"
-              Padding="4,8"
-              ColumnSpacing="2">
+              Padding="4,8">
 
-            <Button Text="⌂&#10;Home"
-                    FontSize="12"
+            <Button Text="⌂"
+                    FontSize="25"
                     BackgroundColor="Transparent"
-                    TextColor="#A29BFE"
-                    FontAttributes="Bold"/>
+                    TextColor="#A29BFE"/>
 
             <Button Grid.Column="1"
-                    Text="✉&#10;Messages"
-                    FontSize="12"
+                    Text="⌕"
+                    FontSize="27"
                     BackgroundColor="Transparent"
-                    TextColor="#C5C0DF"
-                    Clicked="OnMessagesClicked"/>
+                    TextColor="White"
+                    Clicked="OnSearchClicked"/>
 
             <Button Grid.Column="2"
-                    Text="♧&#10;Alert"
-                    FontSize="12"
-                    BackgroundColor="Transparent"
-                    TextColor="#C5C0DF"
-                    Clicked="OnAlertClicked"/>
+                    Text="+"
+                    FontSize="28"
+                    BackgroundColor="#6C5CE7"
+                    TextColor="White"
+                    CornerRadius="12"
+                    Clicked="OnPlusClicked"/>
 
             <Button Grid.Column="3"
-                    Text="☰&#10;Menu"
-                    FontSize="12"
+                    Text="▣"
+                    FontSize="24"
                     BackgroundColor="Transparent"
-                    TextColor="#C5C0DF"
-                    Clicked="OnMenuClicked"/>
+                    TextColor="White"
+                    Clicked="OnReelsClicked"/>
+
+            <Button Grid.Column="4"
+                    Text="◉"
+                    FontSize="24"
+                    BackgroundColor="Transparent"
+                    TextColor="White"
+                    Clicked="OnProfileClicked"/>
         </Grid>
 
     </Grid>
