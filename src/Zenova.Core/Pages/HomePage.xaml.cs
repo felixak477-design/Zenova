@@ -9,16 +9,14 @@ public partial class HomePage : ContentPage
 {
     private readonly ObservableCollection<FeedPostItem> _posts = new();
 
+    private FeedPostItem? _currentVisiblePost;
+    private string _selectedTopic = "All";
+
     public ObservableCollection<FeedPostItem> FilteredPosts { get; } = new();
 
     public ObservableCollection<string> Topics { get; } = new()
     {
-        "All",
-        "Design",
-        "Cooking",
-        "Outdoors",
-        "Books",
-        "Music"
+        "All", "Design", "Cooking", "Outdoors", "Books", "Music"
     };
 
     public ObservableCollection<LiveRoomItem> LiveRooms { get; } = new()
@@ -28,12 +26,9 @@ public partial class HomePage : ContentPage
         new LiveRoomItem("Book Club", true, "8 people listening")
     };
 
-    private string _selectedTopic = "All";
-
     public HomePage()
     {
         InitializeComponent();
-
         BindingContext = this;
 
         AddSamplePosts();
@@ -74,7 +69,6 @@ public partial class HomePage : ContentPage
     private void ApplyFilter(string topic)
     {
         _selectedTopic = topic;
-
         FilteredPosts.Clear();
 
         foreach (var post in _posts)
@@ -85,6 +79,18 @@ public partial class HomePage : ContentPage
             {
                 FilteredPosts.Add(post);
             }
+        }
+
+        _currentVisiblePost = FilteredPosts.FirstOrDefault();
+    }
+
+    private void OnFeedScrolled(object? sender, ItemsViewScrolledEventArgs e)
+    {
+        if (e.FirstVisibleItemIndex >= 0 &&
+            e.FirstVisibleItemIndex < FilteredPosts.Count)
+        {
+            _currentVisiblePost =
+                FilteredPosts[e.FirstVisibleItemIndex];
         }
     }
 
@@ -131,14 +137,46 @@ public partial class HomePage : ContentPage
         ApplyFilter(_selectedTopic);
     }
 
-    private async void OnProfileClicked(object? sender, EventArgs e)
+    // MESSAGES
+    private async void OnMessagesClicked(object? sender, EventArgs e)
     {
-        await Navigation.PushAsync(new ProfilePage());
+        string? imageUrl = _currentVisiblePost?.ImageUrl;
+        string? postText = _currentVisiblePost?.BodyText;
+
+        await Navigation.PushAsync(
+            new MessagesPage(imageUrl, postText));
     }
 
-    private async void OnRulesClicked(object? sender, EventArgs e)
+    // ALERT
+    private async void OnAlertClicked(object? sender, EventArgs e)
     {
-        await Navigation.PushAsync(new RulesPage());
+        await DisplayAlert(
+            "Alerts",
+            "Your notifications will appear here.",
+            "OK");
+    }
+
+    // MENU: PROFILE AND SETTINGS
+    private async void OnMenuClicked(object? sender, EventArgs e)
+    {
+        string? choice = await DisplayActionSheet(
+            "Zenova Menu",
+            "Cancel",
+            null,
+            "Profile",
+            "Settings");
+
+        if (choice == "Profile")
+        {
+            await Navigation.PushAsync(new ProfilePage());
+        }
+        else if (choice == "Settings")
+        {
+            await DisplayAlert(
+                "Settings",
+                "The Settings page will be connected next.",
+                "OK");
+        }
     }
 }
 
