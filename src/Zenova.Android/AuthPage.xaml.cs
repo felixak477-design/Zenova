@@ -1,4 +1,3 @@
-
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
 using Zenova.Core.Pages;
