@@ -1,5 +1,5 @@
+
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.Storage;
 using Zenova.Core.Pages;
 using Zenova.Core.Services;
 
@@ -7,7 +7,8 @@ namespace Zenova.Android;
 
 public partial class AuthPage : ContentPage
 {
-    private readonly FirebaseAuthService _authService;
+    private readonly AppwriteClientService _authService;
+
     private bool _isBusy;
     private bool _isRegisterMode;
     private bool _passwordVisible;
@@ -16,19 +17,22 @@ public partial class AuthPage : ContentPage
     {
     }
 
-    public AuthPage(FirebaseAuthService authService)
+    public AuthPage(AppwriteClientService authService)
     {
         InitializeComponent();
+
         _authService = authService;
+
         ShowSignInMode();
     }
 
-    private static FirebaseAuthService ResolveAuthService()
+    private static AppwriteClientService ResolveAuthService()
     {
-        var services = Application.Current?.Handler?.MauiContext?.Services;
+        var services =
+            Application.Current?.Handler?.MauiContext?.Services;
 
-        return services?.GetService<FirebaseAuthService>()
-            ?? new FirebaseAuthService(FirebaseConfig.ApiKey);
+        return services?.GetService<AppwriteClientService>()
+            ?? new AppwriteClientService();
     }
 
     private void OnBackClicked(object sender, EventArgs e)
@@ -37,21 +41,25 @@ public partial class AuthPage : ContentPage
             Navigation.PopAsync();
     }
 
-    private void OnTogglePasswordClicked(object sender, EventArgs e)
+    private void OnTogglePasswordClicked(
+        object sender, EventArgs e)
     {
         _passwordVisible = !_passwordVisible;
 
         PasswordEntry.IsPassword = !_passwordVisible;
+
         TogglePasswordButton.Text =
             _passwordVisible ? "Hide" : "Show";
     }
 
-    private void OnSignInTabClicked(object sender, EventArgs e)
+    private void OnSignInTabClicked(
+        object sender, EventArgs e)
     {
         ShowSignInMode();
     }
 
-    private void OnRegisterTabClicked(object sender, EventArgs e)
+    private void OnRegisterTabClicked(
+        object sender, EventArgs e)
     {
         ShowRegisterMode();
     }
@@ -59,6 +67,7 @@ public partial class AuthPage : ContentPage
     private void ShowSignInMode()
     {
         _isRegisterMode = false;
+
         RegisterFieldsLayout.IsVisible = false;
 
         HeadingLabel.Text = "Welcome back";
@@ -67,20 +76,24 @@ public partial class AuthPage : ContentPage
 
         SignInTabButton.BackgroundColor =
             Color.FromArgb("#1E1B18");
+
         SignInTabButton.TextColor = Colors.White;
 
         RegisterTabButton.BackgroundColor =
             Color.FromArgb("#E8E0D5");
+
         RegisterTabButton.TextColor =
             Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Sign In";
+
         ErrorLabel.IsVisible = false;
     }
 
     private void ShowRegisterMode()
     {
         _isRegisterMode = true;
+
         RegisterFieldsLayout.IsVisible = true;
 
         HeadingLabel.Text = "Join Zenova";
@@ -89,18 +102,22 @@ public partial class AuthPage : ContentPage
 
         RegisterTabButton.BackgroundColor =
             Color.FromArgb("#1E1B18");
+
         RegisterTabButton.TextColor = Colors.White;
 
         SignInTabButton.BackgroundColor =
             Color.FromArgb("#E8E0D5");
+
         SignInTabButton.TextColor =
             Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Create Account";
+
         ErrorLabel.IsVisible = false;
     }
 
-    private async void OnSubmitClicked(object sender, EventArgs e)
+    private async void OnSubmitClicked(
+        object sender, EventArgs e)
     {
         if (_isBusy)
             return;
@@ -115,28 +132,63 @@ public partial class AuthPage : ContentPage
             return;
         }
 
-        if (password.Length < 6)
+        if (password.Length < 8)
         {
-            ShowError("Password must contain at least 6 characters.");
+            ShowError(
+                "Password must contain at least 8 characters.");
+
             return;
         }
 
         if (_isRegisterMode)
-            await RegisterAccountAsync(email, password);
+        {
+            string fullName = NameEntry.Text?.Trim() ?? "";
+
+            string institution =
+                InstitutionPicker.SelectedItem?.ToString() ?? "";
+
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                ShowError("Enter your full name.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(institution))
+            {
+                ShowError("Select your institution level.");
+                return;
+            }
+
+            await RegisterAccountAsync(
+                email,
+                password,
+                fullName,
+                institution,
+                DobPicker.Date);
+        }
         else
+        {
             await SignInAsync(email, password);
+        }
     }
 
     private async Task RegisterAccountAsync(
         string email,
-        string password)
+        string password,
+        string fullName,
+        string institution,
+        DateTime dateOfBirth)
     {
         await SetBusyAsync(true);
 
         try
         {
             var result = await _authService.RegisterAsync(
-                email, password);
+                email,
+                password,
+                fullName,
+                institution,
+                dateOfBirth);
 
             if (!result.Success)
             {
@@ -144,25 +196,12 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            string idToken = result.Token ?? "";
-
-            if (string.IsNullOrWhiteSpace(idToken))
-            {
-                ShowError(
-                    "Account created, but no login token was returned.");
-                return;
-            }
-
-            await SaveSessionAsync(email, idToken);
-
             await DisplayAlert(
-                "Account created",
-                result.Message,
+                "Welcome to Zenova",
+                "Your account has been created successfully.",
                 "Continue");
 
-            await Navigation.PushAsync(
-                new VerifyEmailPage(
-                    _authService, email, idToken));
+            await Navigation.PushAsync(new HomePage());
         }
         catch (Exception ex)
         {
@@ -175,8 +214,7 @@ public partial class AuthPage : ContentPage
     }
 
     private async Task SignInAsync(
-        string email,
-        string password)
+        string email, string password)
     {
         await SetBusyAsync(true);
 
@@ -188,29 +226,6 @@ public partial class AuthPage : ContentPage
             if (!result.Success)
             {
                 ShowError(result.Message);
-                return;
-            }
-
-            string idToken = result.Token ?? "";
-
-            if (string.IsNullOrWhiteSpace(idToken))
-            {
-                ShowError(
-                    "Firebase did not return a valid login token.");
-                return;
-            }
-
-            await SaveSessionAsync(email, idToken);
-
-            bool verified =
-                await _authService.IsEmailVerifiedAsync(idToken);
-
-            if (!verified)
-            {
-                await Navigation.PushAsync(
-                    new VerifyEmailPage(
-                        _authService, email, idToken));
-
                 return;
             }
 
@@ -232,17 +247,6 @@ public partial class AuthPage : ContentPage
         ErrorLabel.IsVisible = true;
     }
 
-    private async Task SaveSessionAsync(
-        string email,
-        string idToken)
-    {
-        await SecureStorage.Default.SetAsync(
-            "zenova_email", email);
-
-        await SecureStorage.Default.SetAsync(
-            "zenova_id_token", idToken);
-    }
-
     private Task SetBusyAsync(bool busy)
     {
         _isBusy = busy;
@@ -250,7 +254,9 @@ public partial class AuthPage : ContentPage
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
             SubmitButton.IsEnabled = !busy;
+
             SignInTabButton.IsEnabled = !busy;
+
             RegisterTabButton.IsEnabled = !busy;
         });
     }
