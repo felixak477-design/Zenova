@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Zenova.Core.Pages.MessagesPage"
+    Title="Messages"
+    BackgroundColor="#0F0C29">
+
+    <Grid>
+
+        <!-- Background post image -->
+        <Image x:Name="BackgroundPostImage"
+               Aspect="AspectFill"
+               Opacity="0.30"
+               IsVisible="False" />
+
+        <!-- Dark blue overlay -->
+        <BoxView Color="#D90F0C29" />
+
+        <Grid RowDefinitions="Auto,Auto,*,Auto"
+              Padding="16,12">
+
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="Messages"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           TextColor="White" />
+                    <Label Text="Stay connected with your people"
+                           FontSize="12"
+                           TextColor="#B7B2D8" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Text="+"
+                        FontSize="25"
+                        WidthRequest="46"
+                        HeightRequest="46"
+                        CornerRadius="15"
+                        BackgroundColor="#6C5CE7"
+                        TextColor="White"
+                        Clicked="OnNewMessageClicked" />
+            </Grid>
+
+            <!-- Search -->
+            <Border Grid.Row="1"
+                    Margin="0,18,0,14"
+                    Padding="12,0"
+                    BackgroundColor="#991C1938"
+                    Stroke="#514A83"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14">
+                <Entry x:Name="SearchEntry"
+                       Placeholder="Search conversations..."
+                       PlaceholderColor="#AAA5C8"
+                       TextColor="White"
+                       ClearButtonVisibility="WhileEditing"
+                       TextChanged="OnSearchTextChanged" />
+            </Border>
+
+            <!-- Conversation list -->
+            <CollectionView x:Name="ConversationList"
+                            Grid.Row="2"
+                            ItemsSource="{Binding Conversations}"
+                            SelectionMode="None">
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="20"
+                                         Spacing="8"
+                                         VerticalOptions="Center">
+                        <Label Text="No conversations found"
+                               TextColor="White"
+                               FontSize="17"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Start a conversation with someone."
+                               TextColor="#B7B2D8"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="#B31C1938"
+                                Stroke="#514A83"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 16"
+                                Padding="12"
+                                Margin="0,0,0,10">
+
+                            <Grid ColumnDefinitions="52,*,Auto"
+                                  ColumnSpacing="11">
+
+                                <!-- Avatar -->
+                                <Border WidthRequest="48"
+                                        HeightRequest="48"
+                                        BackgroundColor="#6C5CE7"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 24">
+                                    <Label Text="{Binding Initials}"
+                                           TextColor="White"
+                                           FontSize="15"
+                                           FontAttributes="Bold"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
+                                </Border>
+
+                                <!-- Conversation details -->
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Spacing="5"
+                                                     VerticalOptions="Center">
+
+                                    <Label Text="{Binding Name}"
+                                           FontSize="15"
+                                           FontAttributes="Bold"
+                                           TextColor="White" />
+
+                                    <Label Text="{Binding LastMessage}"
+                                           FontSize="12"
+                                           TextColor="#C5C0DF"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="1" />
+                                </VerticalStackLayout>
+
+                                <!-- Time and unread count -->
+                                <VerticalStackLayout Grid.Column="2"
+                                                     Spacing="7"
+                                                     HorizontalOptions="End"
+                                                     VerticalOptions="Center">
+
+                                    <Label Text="{Binding Time}"
+                                           FontSize="10"
+                                           TextColor="#AAA5C8" />
+
+                                    <Border BackgroundColor="#6C5CE7"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 10"
+                                            Padding="7,3"
+                                            IsVisible="{Binding HasUnread}">
+                                        <Label Text="{Binding UnreadCount}"
+                                               FontSize="10"
+                                               TextColor="White" />
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Tapped="OnConversationTapped"
+                                        CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Bottom navigation placeholder -->
+            <Grid Grid.Row="3"
+                  ColumnDefinitions="*,*,*,*"
+                  Margin="0,12,0,0"
+                  Padding="0,10"
+                  BackgroundColor="#F21C1938">
+
+                <Button Text="Home"
+                        TextColor="#B7B2D8"
+                        BackgroundColor="Transparent"
+                        Clicked="OnHomeClicked" />
+
+                <Button Grid.Column="1"
+                        Text="Messages"
+                        TextColor="#A29BFE"
+                        FontAttributes="Bold"
+                        BackgroundColor="Transparent" />
+
+                <Button Grid.Column="2"
+                        Text="Alert"
+                        TextColor="#B7B2D8"
+                        BackgroundColor="Transparent" />
+
+                <Button Grid.Column="3"
+                        Text="Menu"
+                        TextColor="#B7B2D8"
+                        BackgroundColor="Transparent" />
+            </Grid>
+
+        </Grid>
+    </Grid>
+</ContentPage>
