@@ -1,3 +1,4 @@
+
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -10,7 +11,6 @@ public partial class HomePage : ContentPage
 {
     private readonly AppwriteClientService? _appwrite;
     private FeedPostItem? _currentVisiblePost;
-    private bool _followingMode;
 
     public ObservableCollection<FeedPostItem> FilteredPosts { get; } = new();
 
@@ -40,8 +40,10 @@ public partial class HomePage : ContentPage
     {
         if (_appwrite == null)
         {
-            await DisplayAlert("Connection",
-                "Appwrite service is not available.", "OK");
+            await DisplayAlert(
+                "Connection",
+                "Appwrite service is not available.",
+                "OK");
             return;
         }
 
@@ -59,35 +61,49 @@ public partial class HomePage : ContentPage
                     {
                         PostId = item.PostId,
                         AuthorId = item.AuthorId,
-                        AuthorHandle = "@" + item.AuthorName.Replace(" ", ""),
+                        AuthorHandle = "@" +
+                            item.AuthorName.Replace(" ", ""),
                         AuthorInitials = GetInitials(item.AuthorName),
                         MetaText = item.CreatedAtUtc.ToLocalTime()
                             .ToString("dd MMM • HH:mm"),
                         BodyText = item.Caption,
                         QuoteText = item.QuoteText ?? "",
-                        IsQuote = !string.IsNullOrWhiteSpace(item.QuoteText),
+                        IsQuote = !string.IsNullOrWhiteSpace(
+                            item.QuoteText),
                         ImageUrl = item.MediaUrl,
                         TopicTag = item.TopicTag
                     });
                 }
 
-                _currentVisiblePost = FilteredPosts.FirstOrDefault();
+                _currentVisiblePost =
+                    FilteredPosts.FirstOrDefault();
             });
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Feed error", ex.Message, "OK");
+            await DisplayAlert(
+                "Feed error",
+                ex.Message,
+                "OK");
         }
     }
 
     private static string GetInitials(string name)
     {
-        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return "Z";
-        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        var parts = name.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 0)
+            return "Z";
+
+        return string.Concat(
+            parts.Take(2).Select(
+                p => char.ToUpperInvariant(p[0])));
     }
 
-    private async void OnPlusClicked(object? sender, EventArgs e)
+    private async void OnPlusClicked(
+        object? sender, EventArgs e)
     {
         string? content = await DisplayPromptAsync(
             "Create a post",
@@ -102,53 +118,73 @@ public partial class HomePage : ContentPage
 
         if (_appwrite == null)
         {
-            await DisplayAlert("Error", "Appwrite is unavailable.", "OK");
+            await DisplayAlert(
+                "Error",
+                "Appwrite is unavailable.",
+                "OK");
             return;
         }
 
         try
         {
             await _appwrite.CreatePostAsync(content, "All");
+
             await LoadPostsAsync();
 
-            await DisplayAlert("Published",
-                "Your post has been saved to Zenova.", "OK");
+            await DisplayAlert(
+                "Published",
+                "Your post has been saved to Zenova.",
+                "OK");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Could not publish", ex.Message, "OK");
+            await DisplayAlert(
+                "Could not publish",
+                ex.Message,
+                "OK");
         }
     }
 
-    private async void OnForYouClicked(object? sender, EventArgs e)
+    private async void OnForYouClicked(
+        object? sender, EventArgs e)
     {
-        _followingMode = false;
-        ForYouButton.BackgroundColor = Color.FromArgb("#6C5CE7");
-        FollowingButton.BackgroundColor = Color.FromArgb("#292449");
+        ForYouButton.BackgroundColor =
+            Color.FromArgb("#6C5CE7");
+
+        FollowingButton.BackgroundColor =
+            Color.FromArgb("#292449");
+
         await LoadPostsAsync();
     }
 
-    private async void OnFollowingClicked(object? sender, EventArgs e)
+    private async void OnFollowingClicked(
+        object? sender, EventArgs e)
     {
-        _followingMode = true;
-        FollowingButton.BackgroundColor = Color.FromArgb("#6C5CE7");
-        ForYouButton.BackgroundColor = Color.FromArgb("#292449");
+        FollowingButton.BackgroundColor =
+            Color.FromArgb("#6C5CE7");
 
-        await DisplayAlert("Following",
+        ForYouButton.BackgroundColor =
+            Color.FromArgb("#292449");
+
+        await DisplayAlert(
+            "Following",
             "The Following feed will be connected when the follow system is implemented.",
             "OK");
     }
 
-    private void OnFeedScrolled(object? sender, ItemsViewScrolledEventArgs e)
+    private void OnFeedScrolled(
+        object? sender, ItemsViewScrolledEventArgs e)
     {
         if (e.FirstVisibleItemIndex >= 0 &&
             e.FirstVisibleItemIndex < FilteredPosts.Count)
         {
-            _currentVisiblePost = FilteredPosts[e.FirstVisibleItemIndex];
+            _currentVisiblePost =
+                FilteredPosts[e.FirstVisibleItemIndex];
         }
     }
 
-    private void OnLikeClicked(object? sender, EventArgs e)
+    private void OnLikeClicked(
+        object? sender, EventArgs e)
     {
         if (sender is Button button &&
             button.CommandParameter is FeedPostItem post)
@@ -158,13 +194,17 @@ public partial class HomePage : ContentPage
         }
     }
 
-    private async void OnAlertClicked(object? sender, EventArgs e)
+    private async void OnAlertClicked(
+        object? sender, EventArgs e)
     {
-        await DisplayAlert("Alerts",
-            "Notifications will appear here.", "OK");
+        await DisplayAlert(
+            "Alerts",
+            "Notifications will appear here.",
+            "OK");
     }
 
-    private async void OnMessagesClicked(object? sender, EventArgs e)
+    private async void OnMessagesClicked(
+        object? sender, EventArgs e)
     {
         await Navigation.PushAsync(
             new MessagesPage(
@@ -172,19 +212,26 @@ public partial class HomePage : ContentPage
                 _currentVisiblePost?.BodyText));
     }
 
-    private async void OnSearchClicked(object? sender, EventArgs e)
+    private async void OnSearchClicked(
+        object? sender, EventArgs e)
     {
-        await DisplayAlert("Search",
-            "Search will be connected next.", "OK");
+        await DisplayAlert(
+            "Search",
+            "Search will be connected next.",
+            "OK");
     }
 
-    private async void OnReelsClicked(object? sender, EventArgs e)
+    private async void OnReelsClicked(
+        object? sender, EventArgs e)
     {
-        await DisplayAlert("Reels",
-            "Reels will be connected next.", "OK");
+        await DisplayAlert(
+            "Reels",
+            "Reels will be connected next.",
+            "OK");
     }
 
-    private async void OnProfileClicked(object? sender, EventArgs e)
+    private async void OnProfileClicked(
+        object? sender, EventArgs e)
     {
         await Navigation.PushAsync(new ProfilePage());
     }
@@ -208,15 +255,19 @@ public class FeedPostItem : INotifyPropertyChanged
     public string TopicTag { get; set; } = "All";
 
     public bool IsQuote { get; set; }
-    public bool HasBody => !string.IsNullOrWhiteSpace(BodyText);
-    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+    public bool HasBody =>
+        !string.IsNullOrWhiteSpace(BodyText);
+    public bool HasImage =>
+        !string.IsNullOrWhiteSpace(ImageUrl);
 
     public bool IsLiked
     {
         get => _isLiked;
         set
         {
-            if (_isLiked == value) return;
+            if (_isLiked == value)
+                return;
+
             _isLiked = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(LikeButtonText));
@@ -228,7 +279,9 @@ public class FeedPostItem : INotifyPropertyChanged
         get => _likes;
         set
         {
-            if (_likes == value) return;
+            if (_likes == value)
+                return;
+
             _likes = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(LikeButtonText));
@@ -243,7 +296,8 @@ public class FeedPostItem : INotifyPropertyChanged
     private void OnPropertyChanged(
         [CallerMemberName] string? propertyName = null)
     {
-        PropertyChanged?.Invoke(this,
+        PropertyChanged?.Invoke(
+            this,
             new PropertyChangedEventArgs(propertyName));
     }
 }
