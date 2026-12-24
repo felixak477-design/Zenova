@@ -5,7 +5,7 @@ using Microsoft.Maui.Storage;
 
 namespace Zenova.Core.Services;
 
-public sealed class AppwriteClientService
+public sealed partial class AppwriteClientService
 {
     private const string Endpoint = "https://fra.cloud.appwrite.io/v1";
     private const string ProjectId = "6b2abf020017e4f7cc08";
