@@ -40,9 +40,11 @@ public sealed partial class AppwriteClientService
 
             // Save the phone number to the signed-in account.
             using var updatePhone = await SendAsync(
-                HttpMethod.Put,
-                "/account/phone",
-                new
+        HttpMethod.Patch,
+        "/account/phone",
+                
+                
+           new
                 {
                     phone = phone.Trim(),
                     password
