@@ -1,4 +1,3 @@
-
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -35,6 +34,15 @@ public sealed class AppwriteClientService
         public string? MediaUrl { get; init; }
         public bool IsVideo { get; init; }
         public string TopicTag { get; init; } = "All";
+        public DateTime CreatedAtUtc { get; init; }
+    }
+
+    public sealed class MessageRecord
+    {
+        public string MessageId { get; init; } = "";
+        public string SenderId { get; init; } = "";
+        public string RecipientId { get; init; } = "";
+        public string MessageText { get; init; } = "";
         public DateTime CreatedAtUtc { get; init; }
     }
 
@@ -236,6 +244,8 @@ public sealed class AppwriteClientService
         }
     }
 
+    // ---------------- POSTS ----------------
+
     public async Task CreatePostAsync(
         string caption, string topicTag = "All")
     {
@@ -353,6 +363,156 @@ public sealed class AppwriteClientService
             .ToList();
     }
 
+    // ---------------- MESSAGES ----------------
+
+    public async Task SendMessageAsync(
+        string recipientId,
+        string messageText)
+    {
+        if (string.IsNullOrWhiteSpace(recipientId))
+            throw new ArgumentException(
+                "Recipient ID is required.");
+
+        if (string.IsNullOrWhiteSpace(messageText))
+            throw new ArgumentException(
+                "Write a message before sending.");
+
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in before sending messages.");
+
+        if (recipientId == user.Value.UserId)
+            throw new InvalidOperationException(
+                "You cannot send a message to yourself.");
+
+        string senderId = user.Value.UserId;
+
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            $"/tablesdb/{DatabaseId}/tables/messages/rows",
+            new
+            {
+                rowId = Guid.NewGuid().ToString("N"),
+                data = new
+                {
+                    senderId,
+                    recipientId,
+                    messageText = messageText.Trim(),
+                    createdAt = DateTime.UtcNow.ToString("O")
+                },
+                permissions = new[]
+                {
+                    $"read(\"user:{senderId}\")",
+                    $"read(\"user:{recipientId}\")",
+                    $"update(\"user:{senderId}\")",
+                    $"delete(\"user:{senderId}\")"
+                }
+            },
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+    }
+
+    public async Task<List<MessageRecord>> GetRecentMessagesAsync(
+        int limit = 100)
+    {
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in to view messages.");
+
+        int safeLimit = Math.Clamp(limit, 1, 100);
+
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/messages/rows?limit={safeLimit}",
+            null,
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+
+        using var doc = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var result = new List<MessageRecord>();
+
+        if (!doc.RootElement.TryGetProperty("rows", out var rows) ||
+            rows.ValueKind != JsonValueKind.Array)
+            return result;
+
+        foreach (var row in rows.EnumerateArray())
+        {
+            var data = row.TryGetProperty("data", out var rowData)
+                ? rowData : row;
+
+            result.Add(ParseMessage(row, data));
+        }
+
+        return result
+            .OrderBy(m => m.CreatedAtUtc)
+            .ToList();
+    }
+
+    public async Task<List<MessageRecord>> GetMessagesAsync(
+        string otherUserId,
+        int limit = 100)
+    {
+        if (string.IsNullOrWhiteSpace(otherUserId))
+            throw new ArgumentException(
+                "The other user's ID is required.");
+
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in to view messages.");
+
+        var allMessages = await GetRecentMessagesAsync(limit);
+
+        return allMessages
+            .Where(m =>
+                (m.SenderId == user.Value.UserId &&
+                 m.RecipientId == otherUserId) ||
+                (m.SenderId == otherUserId &&
+                 m.RecipientId == user.Value.UserId))
+            .OrderBy(m => m.CreatedAtUtc)
+            .ToList();
+    }
+
+    private static MessageRecord ParseMessage(
+        JsonElement row,
+        JsonElement data)
+    {
+        string createdText = ReadString(data, "createdAt");
+
+        DateTime createdAt = DateTime.TryParse(
+            createdText,
+            null,
+            System.Globalization.DateTimeStyles.AdjustToUniversal |
+            System.Globalization.DateTimeStyles.AssumeUniversal,
+            out var parsed)
+                ? parsed.ToUniversalTime()
+                : DateTime.MinValue;
+
+        return new MessageRecord
+        {
+            MessageId = ReadString(row, "$id"),
+            SenderId = ReadString(data, "senderId"),
+            RecipientId = ReadString(data, "recipientId"),
+            MessageText = ReadString(data, "messageText"),
+            CreatedAtUtc = createdAt
+        };
+    }
+
+    // ---------------- SIGN OUT ----------------
+
     public async Task SignOutAsync()
     {
         try
@@ -370,6 +530,8 @@ public sealed class AppwriteClientService
             SecureStorage.Default.Remove("zenova_email");
         }
     }
+
+    // ---------------- HTTP ----------------
 
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
