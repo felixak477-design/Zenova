@@ -1,4 +1,3 @@
-
 using Microsoft.Maui.Controls;
 using Zenova.Core.Pages;
 using Zenova.Core.Services;
@@ -131,6 +130,7 @@ public partial class AuthPage : ContentPage
         if (_isRegisterMode)
         {
             string fullName = NameEntry.Text?.Trim() ?? "";
+            string phone = PhoneEntry.Text?.Trim() ?? "";
 
             string institution =
                 InstitutionPicker.SelectedItem?.ToString() ?? "";
@@ -141,24 +141,29 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(phone) ||
+                !phone.StartsWith("+"))
+            {
+                ShowError(
+                    "Enter your mobile number with country code, for example +254712345678.");
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(institution))
             {
                 ShowError("Select your institution level.");
                 return;
             }
 
-            if (DobPicker.Date is not DateTime dateOfBirth)
-            {
-                ShowError("Please select your date of birth.");
-                return;
-            }
+            DateTime dateOfBirth = DobPicker.Date;
 
             await RegisterAccountAsync(
                 email,
                 password,
                 fullName,
                 institution,
-                dateOfBirth);
+                dateOfBirth,
+                phone);
         }
         else
         {
@@ -171,7 +176,8 @@ public partial class AuthPage : ContentPage
         string password,
         string fullName,
         string institution,
-        DateTime dateOfBirth)
+        DateTime dateOfBirth,
+        string phone)
     {
         await SetBusyAsync(true);
 
@@ -190,9 +196,52 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
+            var smsResult =
+                await _authService.SendPhoneVerificationAsync(
+                    phone, password);
+
+            if (!smsResult.Success)
+            {
+                ShowError(
+                    "Your account was created, but the SMS could not be sent: " +
+                    smsResult.Message);
+                return;
+            }
+
             await DisplayAlert(
-                "Welcome to Zenova",
-                "Your account has been created successfully.",
+                "Verify your phone",
+                "We sent a six-digit verification code to " +
+                phone + ". Enter it to continue.",
+                "Continue");
+
+            string? code = await DisplayPromptAsync(
+                "Phone verification",
+                "Enter the six-digit code sent to your phone.",
+                "Verify",
+                "Cancel",
+                "Six-digit code",
+                6,
+                Keyboard.Numeric);
+
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                ShowError(
+                    "Phone verification is required before entering Zenova.");
+                return;
+            }
+
+            var verifyResult =
+                await _authService.VerifyPhoneAsync(code.Trim());
+
+            if (!verifyResult.Success)
+            {
+                ShowError(verifyResult.Message);
+                return;
+            }
+
+            await DisplayAlert(
+                "Verified",
+                "Your phone number has been verified successfully.",
                 "Continue");
 
             await Navigation.PushAsync(new HomePage());
