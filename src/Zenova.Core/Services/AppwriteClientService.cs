@@ -21,6 +21,8 @@ public sealed partial class AppwriteClientService
         public string UserId { get; init; } = "";
         public string Email { get; init; } = "";
         public string Name { get; init; } = "";
+        public bool RequiresPhoneVerification { get; init; }
+        public string PhoneNumber { get; init; } = "";
     }
 
     public sealed class PostRecord
@@ -45,6 +47,8 @@ public sealed partial class AppwriteClientService
         public string MessageText { get; init; } = "";
         public DateTime CreatedAtUtc { get; init; }
     }
+
+    // ---------------- REGISTRATION ----------------
 
     public async Task<AuthResult> RegisterAsync(
         string email,
@@ -76,8 +80,13 @@ public sealed partial class AppwriteClientService
             string userId = accountDoc.RootElement
                 .GetProperty("$id").GetString() ?? "";
 
+            // A new account must be able to continue registration
+            // before its phone number has been verified.
             var sessionResult =
-                await CreateEmailSessionAsync(email, password);
+                await CreateEmailSessionAsync(
+                    email,
+                    password,
+                    requireVerifiedPhone: false);
 
             if (!sessionResult.Success)
                 return sessionResult;
@@ -123,12 +132,17 @@ public sealed partial class AppwriteClientService
         }
     }
 
+    // ---------------- SIGN IN ----------------
+
     public Task<AuthResult> SignInAsync(
-        string email, string password)
+        string email,
+        string password)
         => CreateEmailSessionAsync(email, password);
 
     private async Task<AuthResult> CreateEmailSessionAsync(
-        string email, string password)
+        string email,
+        string password,
+        bool requireVerifiedPhone = true)
     {
         try
         {
@@ -199,6 +213,22 @@ public sealed partial class AppwriteClientService
                     "Session received, but Appwrite could not authenticate it.");
             }
 
+            // Block normal sign-in when phone verification is incomplete.
+            if (requireVerifiedPhone &&
+                !user.Value.PhoneVerification)
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    RequiresPhoneVerification = true,
+                    PhoneNumber = user.Value.PhoneNumber,
+                    Message = "Your phone number has not been verified.",
+                    UserId = user.Value.UserId,
+                    Email = user.Value.Email,
+                    Name = user.Value.Name
+                };
+            }
+
             return new AuthResult
             {
                 Success = true,
@@ -214,13 +244,22 @@ public sealed partial class AppwriteClientService
         }
     }
 
-    public async Task<(string UserId, string Email, string Name)?>
-        GetCurrentUserAsync()
+    // ---------------- CURRENT USER ----------------
+
+    public async Task<(
+        string UserId,
+        string Email,
+        string Name,
+        string PhoneNumber,
+        bool PhoneVerification)?> GetCurrentUserAsync()
     {
         try
         {
             using var response = await SendAsync(
-                HttpMethod.Get, "/account", null, true);
+                HttpMethod.Get,
+                "/account",
+                null,
+                true);
 
             if (!response.IsSuccessStatusCode)
                 return null;
@@ -232,10 +271,19 @@ public sealed partial class AppwriteClientService
 
             return (
                 root.GetProperty("$id").GetString() ?? "",
+
                 root.TryGetProperty("email", out var email)
                     ? email.GetString() ?? "" : "",
+
                 root.TryGetProperty("name", out var name)
-                    ? name.GetString() ?? "" : ""
+                    ? name.GetString() ?? "" : "",
+
+                root.TryGetProperty("phone", out var phone)
+                    ? phone.GetString() ?? "" : "",
+
+                root.TryGetProperty(
+                    "phoneVerification", out var verified) &&
+                verified.ValueKind == JsonValueKind.True
             );
         }
         catch
@@ -247,7 +295,8 @@ public sealed partial class AppwriteClientService
     // ---------------- POSTS ----------------
 
     public async Task CreatePostAsync(
-        string caption, string topicTag = "All")
+        string caption,
+        string topicTag = "All")
     {
         if (string.IsNullOrWhiteSpace(caption))
             throw new ArgumentException(
@@ -321,7 +370,8 @@ public sealed partial class AppwriteClientService
 
         var result = new List<PostRecord>();
 
-        if (!doc.RootElement.TryGetProperty("rows", out var rows) ||
+        if (!doc.RootElement.TryGetProperty(
+                "rows", out var rows) ||
             rows.ValueKind != JsonValueKind.Array)
             return result;
 
@@ -443,7 +493,8 @@ public sealed partial class AppwriteClientService
 
         var result = new List<MessageRecord>();
 
-        if (!doc.RootElement.TryGetProperty("rows", out var rows) ||
+        if (!doc.RootElement.TryGetProperty(
+                "rows", out var rows) ||
             rows.ValueKind != JsonValueKind.Array)
             return result;
 
@@ -540,11 +591,16 @@ public sealed partial class AppwriteClientService
         bool includeSession)
     {
         using var request = new HttpRequestMessage(
-            method, Endpoint + path);
+            method,
+            Endpoint + path);
 
-        request.Headers.Add("X-Appwrite-Project", ProjectId);
+        request.Headers.Add(
+            "X-Appwrite-Project",
+            ProjectId);
+
         request.Headers.Accept.Add(
-            new MediaTypeWithQualityHeaderValue("application/json"));
+            new MediaTypeWithQualityHeaderValue(
+                "application/json"));
 
         if (includeSession)
         {
@@ -569,7 +625,8 @@ public sealed partial class AppwriteClientService
             }
 
             request.Headers.TryAddWithoutValidation(
-                "Cookie", cookieHeader);
+                "Cookie",
+                cookieHeader);
         }
 
         if (body != null)
@@ -585,8 +642,11 @@ public sealed partial class AppwriteClientService
         return await _http.SendAsync(request);
     }
 
+    // ---------------- JSON HELPERS ----------------
+
     private static string ReadString(
-        JsonElement element, string name)
+        JsonElement element,
+        string name)
     {
         return element.TryGetProperty(name, out var value) &&
                value.ValueKind == JsonValueKind.String
@@ -595,14 +655,19 @@ public sealed partial class AppwriteClientService
     }
 
     private static string? ReadNullableString(
-        JsonElement element, string name)
+        JsonElement element,
+        string name)
     {
         string value = ReadString(element, name);
-        return string.IsNullOrWhiteSpace(value) ? null : value;
+
+        return string.IsNullOrWhiteSpace(value)
+            ? null
+            : value;
     }
 
     private static bool ReadBool(
-        JsonElement element, string name)
+        JsonElement element,
+        string name)
     {
         return element.TryGetProperty(name, out var value) &&
                value.ValueKind == JsonValueKind.True;
@@ -619,8 +684,10 @@ public sealed partial class AppwriteClientService
 
             if (doc.RootElement.TryGetProperty(
                 "message", out var message))
+            {
                 return message.GetString()
                     ?? "Appwrite request failed.";
+            }
         }
         catch
         {
