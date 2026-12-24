@@ -11,13 +11,15 @@ public sealed partial class AppwriteClientService
     {
         try
         {
+            phone = phone?.Trim() ?? "";
+
             if (string.IsNullOrWhiteSpace(phone) ||
                 !phone.StartsWith("+"))
             {
                 return new AuthResult
                 {
                     Success = false,
-                    Message = "Enter your phone number with its country code, for example +254712345678."
+                    Message = "Enter your phone number with country code, for example +254712345678."
                 };
             }
 
@@ -27,6 +29,14 @@ public sealed partial class AppwriteClientService
             {
                 if (char.IsDigit(character))
                     digitCount++;
+                else if (character != '+')
+                {
+                    return new AuthResult
+                    {
+                        Success = false,
+                        Message = "Use only digits and the leading + in your phone number."
+                    };
+                }
             }
 
             if (digitCount < 8 || digitCount > 15)
@@ -38,15 +48,22 @@ public sealed partial class AppwriteClientService
                 };
             }
 
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = "Your password is required to update your phone number."
+                };
+            }
+
             // Save the phone number to the signed-in account.
             using var updatePhone = await SendAsync(
-        HttpMethod.Patch,
-        "/account/phone",
-                
-                
-           new
+                HttpMethod.Patch,
+                "/account/phone",
+                new
                 {
-                    phone = phone.Trim(),
+                    phone,
                     password
                 },
                 true);
@@ -63,7 +80,7 @@ public sealed partial class AppwriteClientService
             // Request the SMS verification code.
             using var sendCode = await SendAsync(
                 HttpMethod.Post,
-                "/account/verification/phone",
+                "/account/verifications/phone",
                 null,
                 true);
 
@@ -83,7 +100,7 @@ public sealed partial class AppwriteClientService
                 return new AuthResult
                 {
                     Success = false,
-                    Message = "Phone verification was requested, but your account session could not be confirmed."
+                    Message = "The SMS was requested, but your account session could not be confirmed."
                 };
             }
 
@@ -110,8 +127,9 @@ public sealed partial class AppwriteClientService
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(code) ||
-                code.Length != 6)
+            code = code?.Trim() ?? "";
+
+            if (code.Length != 6)
             {
                 return new AuthResult
                 {
@@ -145,7 +163,7 @@ public sealed partial class AppwriteClientService
 
             using var verify = await SendAsync(
                 HttpMethod.Put,
-                "/account/verification/phone",
+                "/account/verifications/phone",
                 new
                 {
                     userId = user.Value.UserId,
