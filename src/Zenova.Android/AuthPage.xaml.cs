@@ -1,3 +1,4 @@
+
 using Microsoft.Maui.Controls;
 using Zenova.Core.Pages;
 using Zenova.Core.Services;
@@ -19,9 +20,7 @@ public partial class AuthPage : ContentPage
     public AuthPage(AppwriteClientService authService)
     {
         InitializeComponent();
-
         _authService = authService;
-
         ShowSignInMode();
     }
 
@@ -44,7 +43,6 @@ public partial class AuthPage : ContentPage
         object sender, EventArgs e)
     {
         _passwordVisible = !_passwordVisible;
-
         PasswordEntry.IsPassword = !_passwordVisible;
 
         TogglePasswordButton.Text =
@@ -66,7 +64,6 @@ public partial class AuthPage : ContentPage
     private void ShowSignInMode()
     {
         _isRegisterMode = false;
-
         RegisterFieldsLayout.IsVisible = false;
 
         HeadingLabel.Text = "Welcome back";
@@ -75,24 +72,20 @@ public partial class AuthPage : ContentPage
 
         SignInTabButton.BackgroundColor =
             Color.FromArgb("#1E1B18");
-
         SignInTabButton.TextColor = Colors.White;
 
         RegisterTabButton.BackgroundColor =
             Color.FromArgb("#E8E0D5");
-
         RegisterTabButton.TextColor =
             Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Sign In";
-
         ErrorLabel.IsVisible = false;
     }
 
     private void ShowRegisterMode()
     {
         _isRegisterMode = true;
-
         RegisterFieldsLayout.IsVisible = true;
 
         HeadingLabel.Text = "Join Zenova";
@@ -101,17 +94,14 @@ public partial class AuthPage : ContentPage
 
         RegisterTabButton.BackgroundColor =
             Color.FromArgb("#1E1B18");
-
         RegisterTabButton.TextColor = Colors.White;
 
         SignInTabButton.BackgroundColor =
             Color.FromArgb("#E8E0D5");
-
         SignInTabButton.TextColor =
             Color.FromArgb("#1E1B18");
 
         SubmitButton.Text = "Create Account";
-
         ErrorLabel.IsVisible = false;
     }
 
@@ -135,7 +125,6 @@ public partial class AuthPage : ContentPage
         {
             ShowError(
                 "Password must contain at least 8 characters.");
-
             return;
         }
 
@@ -159,17 +148,17 @@ public partial class AuthPage : ContentPage
             }
 
             if (DobPicker.Date is not DateTime dateOfBirth)
-{
-    ShowError("Please select your date of birth.");
-    return;
-}
+            {
+                ShowError("Please select your date of birth.");
+                return;
+            }
 
-await RegisterAccountAsync(
-    email,
-    password,
-    fullName,
-    institution,
-    dateOfBirth);
+            await RegisterAccountAsync(
+                email,
+                password,
+                fullName,
+                institution,
+                dateOfBirth);
         }
         else
         {
@@ -259,9 +248,7 @@ await RegisterAccountAsync(
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
             SubmitButton.IsEnabled = !busy;
-
             SignInTabButton.IsEnabled = !busy;
-
             RegisterTabButton.IsEnabled = !busy;
         });
     }
