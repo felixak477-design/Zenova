@@ -1,3 +1,4 @@
+
 using Microsoft.Maui.Controls;
 using Zenova.Core.Pages;
 using Zenova.Core.Services;
@@ -171,6 +172,8 @@ public partial class AuthPage : ContentPage
         }
     }
 
+    // ---------------- REGISTRATION ----------------
+
     private async Task RegisterAccountAsync(
         string email,
         string password,
@@ -196,55 +199,9 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            var smsResult =
-                await _authService.SendPhoneVerificationAsync(
-                    phone, password);
-
-            if (!smsResult.Success)
-            {
-                ShowError(
-                    "Your account was created, but the SMS could not be sent: " +
-                    smsResult.Message);
-                return;
-            }
-
-            await DisplayAlert(
-                "Verify your phone",
-                "We sent a six-digit verification code to " +
-                phone + ". Enter it to continue.",
-                "Continue");
-
-            string? code = await DisplayPromptAsync(
-                "Phone verification",
-                "Enter the six-digit code sent to your phone.",
-                "Verify",
-                "Cancel",
-                "Six-digit code",
-                6,
-                Keyboard.Numeric);
-
-            if (string.IsNullOrWhiteSpace(code))
-            {
-                ShowError(
-                    "Phone verification is required before entering Zenova.");
-                return;
-            }
-
-            var verifyResult =
-                await _authService.VerifyPhoneAsync(code.Trim());
-
-            if (!verifyResult.Success)
-            {
-                ShowError(verifyResult.Message);
-                return;
-            }
-
-            await DisplayAlert(
-                "Verified",
-                "Your phone number has been verified successfully.",
-                "Continue");
-
-            await Navigation.PushAsync(new HomePage());
+            await CompletePhoneVerificationAsync(
+                phone,
+                password);
         }
         catch (Exception ex)
         {
@@ -256,23 +213,60 @@ public partial class AuthPage : ContentPage
         }
     }
 
+    // ---------------- SIGN IN ----------------
+
     private async Task SignInAsync(
-        string email, string password)
+        string email,
+        string password)
     {
         await SetBusyAsync(true);
 
         try
         {
             var result = await _authService.SignInAsync(
-                email, password);
+                email,
+                password);
 
-            if (!result.Success)
+            if (result.Success)
             {
-                ShowError(result.Message);
+                await Navigation.PushAsync(new HomePage());
                 return;
             }
 
-            await Navigation.PushAsync(new HomePage());
+            // An unverified account must complete SMS verification.
+            if (result.RequiresPhoneVerification)
+            {
+                string phone = result.PhoneNumber;
+
+                if (string.IsNullOrWhiteSpace(phone))
+                {
+                    phone = await DisplayPromptAsync(
+                        "Phone number required",
+                        "Enter your mobile number with country code.",
+                        "Continue",
+                        "Cancel",
+                        "+254712345678",
+                        16,
+                        Keyboard.Telephone) ?? "";
+
+                    phone = phone.Trim();
+
+                    if (string.IsNullOrWhiteSpace(phone))
+                    {
+                        ShowError(
+                            "Phone verification is required before entering Zenova.");
+                        return;
+                    }
+                }
+
+                await CompletePhoneVerificationAsync(
+                    phone,
+                    password);
+
+                return;
+            }
+
+            ShowError(result.Message);
         }
         catch (Exception ex)
         {
@@ -284,11 +278,75 @@ public partial class AuthPage : ContentPage
         }
     }
 
+    // ---------------- PHONE VERIFICATION ----------------
+
+    private async Task CompletePhoneVerificationAsync(
+        string phone,
+        string password)
+    {
+        var smsResult =
+            await _authService.SendPhoneVerificationAsync(
+                phone,
+                password);
+
+        if (!smsResult.Success)
+        {
+            ShowError(
+                "We could not send the verification code: " +
+                smsResult.Message);
+            return;
+        }
+
+        await DisplayAlert(
+            "Verify your phone",
+            "A six-digit verification code has been sent to " +
+            phone + ".",
+            "Continue");
+
+        string? code = await DisplayPromptAsync(
+            "Phone verification",
+            "Enter the six-digit code sent to your phone.",
+            "Verify",
+            "Cancel",
+            "Six-digit code",
+            6,
+            Keyboard.Numeric);
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            ShowError(
+                "Phone verification is required before entering Zenova.");
+            return;
+        }
+
+        code = code.Trim();
+
+        var verifyResult =
+            await _authService.VerifyPhoneAsync(code);
+
+        if (!verifyResult.Success)
+        {
+            ShowError(verifyResult.Message);
+            return;
+        }
+
+        await DisplayAlert(
+            "Verified",
+            "Your phone number has been verified successfully.",
+            "Continue");
+
+        await Navigation.PushAsync(new HomePage());
+    }
+
+    // ---------------- ERROR HANDLING ----------------
+
     private void ShowError(string message)
     {
         ErrorLabel.Text = message;
         ErrorLabel.IsVisible = true;
     }
+
+    // ---------------- BUSY STATE ----------------
 
     private Task SetBusyAsync(bool busy)
     {
