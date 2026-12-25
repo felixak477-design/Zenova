@@ -352,4 +352,151 @@
         </Border>
 
     </Grid>
+    
+<!-- ZENOVA CREATE MENU -->
+<Grid x:Name="CreateMenuOverlay"
+      Grid.RowSpan="3"
+      IsVisible="False"
+      ZIndex="100"
+      BackgroundColor="#99070716">
+
+    <!-- Tap outside to close -->
+    <Button BackgroundColor="Transparent"
+            BorderWidth="0"
+            Clicked="OnCreateMenuBackdropTapped"/>
+
+    <Border HorizontalOptions="End"
+            VerticalOptions="Start"
+            Margin="0,76,18,0"
+            WidthRequest="255"
+            Padding="0"
+            BackgroundColor="#F21A1530"
+            Stroke="#806F55A8"
+            StrokeThickness="1"
+            StrokeShape="RoundRectangle 22">
+
+        <VerticalStackLayout Spacing="0">
+
+            <!-- POST -->
+            <Grid Padding="16,15"
+                  ColumnDefinitions="46,*"
+                  ColumnSpacing="12">
+                <Border WidthRequest="42"
+                        HeightRequest="42"
+                        BackgroundColor="#704D9D"
+                        Stroke="#A98AFF"
+                        StrokeShape="RoundRectangle 14">
+                    <Label Text="✎" FontSize="24"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Border>
+                <VerticalStackLayout Grid.Column="1"
+                                     VerticalOptions="Center"
+                                     Spacing="2">
+                    <Label Text="Post" FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="White"/>
+                    <Label Text="Share photos, thoughts and links"
+                           FontSize="11" TextColor="#BFB3DC"/>
+                </VerticalStackLayout>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCreatePostClicked"/>
+                </Grid.GestureRecognizers>
+            </Grid>
+
+            <BoxView HeightRequest="1" Color="#443F315D"/>
+
+            <!-- STORY -->
+            <Grid Padding="16,15"
+                  ColumnDefinitions="46,*"
+                  ColumnSpacing="12">
+                <Border WidthRequest="42"
+                        HeightRequest="42"
+                        BackgroundColor="#704D9D"
+                        Stroke="#A98AFF"
+                        StrokeShape="RoundRectangle 14">
+                    <Label Text="◎" FontSize="25"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Border>
+                <VerticalStackLayout Grid.Column="1"
+                                     VerticalOptions="Center"
+                                     Spacing="2">
+                    <Label Text="Story" FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="White"/>
+                    <Label Text="Share a moment"
+                           FontSize="11" TextColor="#BFB3DC"/>
+                </VerticalStackLayout>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCreateStoryClicked"/>
+                </Grid.GestureRecognizers>
+            </Grid>
+
+            <BoxView HeightRequest="1" Color="#443F315D"/>
+
+            <!-- REEL -->
+            <Grid Padding="16,15"
+                  ColumnDefinitions="46,*"
+                  ColumnSpacing="12">
+                <Border WidthRequest="42"
+                        HeightRequest="42"
+                        BackgroundColor="#704D9D"
+                        Stroke="#A98AFF"
+                        StrokeShape="RoundRectangle 14">
+                    <Label Text="▶" FontSize="20"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Border>
+                <VerticalStackLayout Grid.Column="1"
+                                     VerticalOptions="Center"
+                                     Spacing="2">
+                    <Label Text="Reel" FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="White"/>
+                    <Label Text="Create a short video"
+                           FontSize="11" TextColor="#BFB3DC"/>
+                </VerticalStackLayout>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCreateReelClicked"/>
+                </Grid.GestureRecognizers>
+            </Grid>
+
+            <BoxView HeightRequest="1" Color="#443F315D"/>
+
+            <!-- NOTE -->
+            <Grid Padding="16,15"
+                  ColumnDefinitions="46,*"
+                  ColumnSpacing="12">
+                <Border WidthRequest="42"
+                        HeightRequest="42"
+                        BackgroundColor="#704D9D"
+                        Stroke="#A98AFF"
+                        StrokeShape="RoundRectangle 14">
+                    <Label Text="●" FontSize="21"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Border>
+                <VerticalStackLayout Grid.Column="1"
+                                     VerticalOptions="Center"
+                                     Spacing="2">
+                    <Label Text="Note" FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="White"/>
+                    <Label Text="Share a quick thought"
+                           FontSize="11" TextColor="#BFB3DC"/>
+                </VerticalStackLayout>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCreateNoteClicked"/>
+                </Grid.GestureRecognizers>
+            </Grid>
+
+        </VerticalStackLayout>
+    </Border>
+</Grid>
+
 </ContentPage>
