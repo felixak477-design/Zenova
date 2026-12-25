@@ -9,8 +9,8 @@ public partial class PhotoGalleryPage : ContentPage
 {
     private readonly IPhotoGalleryService? _galleryService;
     private readonly Func<FileResult, Task>? _onPhotoSelected;
-
     private bool _loading;
+    private bool _selecting;
 
     public PhotoGalleryPage(
         Func<FileResult, Task>? onPhotoSelected = null)
@@ -42,35 +42,23 @@ public partial class PhotoGalleryPage : ContentPage
             {
                 await DisplayAlert(
                     "Permission required",
-                    "Allow Zenova to access photos so you can select an image.",
+                    "Allow Zenova to access photos in your phone settings.",
                     "OK");
-
                 return;
             }
 
             if (_galleryService == null)
-            {
-                await DisplayAlert(
-                    "Gallery unavailable",
-                    "The photo gallery service has not been connected.",
-                    "OK");
-
-                return;
-            }
+                throw new InvalidOperationException(
+                    "Photo gallery service is unavailable.");
 
             var photos = await _galleryService.GetPhotosAsync();
 
             PhotosCollection.ItemsSource = photos;
-
-            PhotoCountLabel.Text =
-                $"{photos.Count} photos";
+            PhotoCountLabel.Text = $"{photos.Count} photos";
         }
         catch (Exception ex)
         {
-            await DisplayAlert(
-                "Gallery error",
-                ex.Message,
-                "OK");
+            await DisplayAlert("Gallery error", ex.Message, "OK");
         }
         finally
         {
@@ -82,36 +70,42 @@ public partial class PhotoGalleryPage : ContentPage
         object sender,
         SelectionChangedEventArgs e)
     {
+        if (_selecting)
+            return;
+
         if (e.CurrentSelection.FirstOrDefault()
             is not GalleryPhoto photo)
             return;
 
+        _selecting = true;
         PhotosCollection.SelectedItem = null;
 
         try
         {
             if (_galleryService == null)
-                return;
+                throw new InvalidOperationException(
+                    "Gallery service is unavailable.");
 
-            // Convert the selected gallery image into a FileResult.
-            var file = await _galleryService.GetFileResultAsync(photo);
+            var file =
+                await _galleryService.GetFileResultAsync(photo);
 
             if (file == null)
                 return;
 
-            if (_onPhotoSelected != null)
-            {
-                await _onPhotoSelected(file);
-            }
+            var callback = _onPhotoSelected;
 
             await Navigation.PopAsync();
+
+            if (callback != null)
+                await callback(file);
         }
         catch (Exception ex)
         {
-            await DisplayAlert(
-                "Photo error",
-                ex.Message,
-                "OK");
+            await DisplayAlert("Photo error", ex.Message, "OK");
+        }
+        finally
+        {
+            _selecting = false;
         }
     }
 
