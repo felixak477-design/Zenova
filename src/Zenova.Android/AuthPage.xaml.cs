@@ -1,4 +1,3 @@
-
 using Microsoft.Maui.Controls;
 using Zenova.Core.Pages;
 using Zenova.Core.Services;
@@ -20,7 +19,12 @@ public partial class AuthPage : ContentPage
     public AuthPage(AppwriteClientService authService)
     {
         InitializeComponent();
+
         _authService = authService;
+
+        // Appwrite phone verification is currently supported.
+        VerificationMethodPicker.SelectedIndex = 1;
+
         ShowSignInMode();
     }
 
@@ -71,13 +75,13 @@ public partial class AuthPage : ContentPage
             "Sign in to reconnect with your people.";
 
         SignInTabButton.BackgroundColor =
-            Color.FromArgb("#1E1B18");
+            Color.FromArgb("#8B6BDB");
         SignInTabButton.TextColor = Colors.White;
 
         RegisterTabButton.BackgroundColor =
-            Color.FromArgb("#E8E0D5");
+            Color.FromArgb("#29234F");
         RegisterTabButton.TextColor =
-            Color.FromArgb("#1E1B18");
+            Color.FromArgb("#D8D1F0");
 
         SubmitButton.Text = "Sign In";
         ErrorLabel.IsVisible = false;
@@ -93,13 +97,13 @@ public partial class AuthPage : ContentPage
             "Create your account and find your community.";
 
         RegisterTabButton.BackgroundColor =
-            Color.FromArgb("#1E1B18");
+            Color.FromArgb("#8B6BDB");
         RegisterTabButton.TextColor = Colors.White;
 
         SignInTabButton.BackgroundColor =
-            Color.FromArgb("#E8E0D5");
+            Color.FromArgb("#29234F");
         SignInTabButton.TextColor =
-            Color.FromArgb("#1E1B18");
+            Color.FromArgb("#D8D1F0");
 
         SubmitButton.Text = "Create Account";
         ErrorLabel.IsVisible = false;
@@ -130,41 +134,7 @@ public partial class AuthPage : ContentPage
 
         if (_isRegisterMode)
         {
-            string fullName = NameEntry.Text?.Trim() ?? "";
-            string phone = PhoneEntry.Text?.Trim() ?? "";
-
-            string institution =
-                InstitutionPicker.SelectedItem?.ToString() ?? "";
-
-            if (string.IsNullOrWhiteSpace(fullName))
-            {
-                ShowError("Enter your full name.");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(phone) ||
-                !phone.StartsWith("+"))
-            {
-                ShowError(
-                    "Enter your mobile number with country code, for example +254712345678.");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(institution))
-            {
-                ShowError("Select your institution level.");
-                return;
-            }
-
-            DateTime dateOfBirth = DobPicker.Date;
-
-            await RegisterAccountAsync(
-                email,
-                password,
-                fullName,
-                institution,
-                dateOfBirth,
-                phone);
+            await HandleRegistrationAsync(email, password);
         }
         else
         {
@@ -173,6 +143,79 @@ public partial class AuthPage : ContentPage
     }
 
     // ---------------- REGISTRATION ----------------
+
+    private async Task HandleRegistrationAsync(
+        string email,
+        string password)
+    {
+        string fullName = NameEntry.Text?.Trim() ?? "";
+        string phone = PhoneEntry.Text?.Trim() ?? "";
+
+        string institution =
+            InstitutionPicker.SelectedItem?.ToString() ?? "";
+
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            ShowError("Enter your full name.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(phone) ||
+            !phone.StartsWith("+"))
+        {
+            ShowError(
+                "Enter your mobile number with country code, for example +254712345678.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(institution))
+        {
+            ShowError("Select your institution level.");
+            return;
+        }
+
+        // Email OTP is not connected to the backend yet.
+        // Do not create an account and then silently send SMS.
+        if (VerificationMethodPicker.SelectedIndex == 0)
+        {
+            ShowError(
+                "Email code verification is not configured yet. " +
+                "Please select SMS verification for now.");
+            return;
+        }
+
+        if (VerificationMethodPicker.SelectedIndex != 1)
+        {
+            ShowError("Choose a verification method.");
+            return;
+        }
+
+        // DatePicker.Date may be nullable in this project.
+        DateTime? selectedDate = DobPicker.Date;
+
+        if (!selectedDate.HasValue)
+        {
+            ShowError("Select your date of birth.");
+            return;
+        }
+
+        DateTime dateOfBirth = selectedDate.Value;
+
+        if (dateOfBirth.Date >= DateTime.Today)
+        {
+            ShowError(
+                "Your date of birth must be earlier than today.");
+            return;
+        }
+
+        await RegisterAccountAsync(
+            email,
+            password,
+            fullName,
+            institution,
+            dateOfBirth,
+            phone);
+    }
 
     private async Task RegisterAccountAsync(
         string email,
@@ -233,7 +276,6 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            // An unverified account must complete SMS verification.
             if (result.RequiresPhoneVerification)
             {
                 string phone = result.PhoneNumber;
@@ -259,6 +301,8 @@ public partial class AuthPage : ContentPage
                     }
                 }
 
+                // Signing in again and requesting a new code
+                // gives an unverified user another verification attempt.
                 await CompletePhoneVerificationAsync(
                     phone,
                     password);
@@ -299,7 +343,7 @@ public partial class AuthPage : ContentPage
 
         await DisplayAlert(
             "Verify your phone",
-            "A six-digit verification code has been sent to " +
+            "A verification code has been requested for " +
             phone + ".",
             "Continue");
 
@@ -320,6 +364,13 @@ public partial class AuthPage : ContentPage
         }
 
         code = code.Trim();
+
+        if (code.Length != 6 ||
+            !code.All(char.IsDigit))
+        {
+            ShowError("Enter a valid six-digit verification code.");
+            return;
+        }
 
         var verifyResult =
             await _authService.VerifyPhoneAsync(code);
