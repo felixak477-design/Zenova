@@ -1,5 +1,6 @@
 using Microsoft.Maui.Hosting;
 using Zenova.Core.Services;
+using Zenova.Android;
 
 namespace Zenova.Android;
 
@@ -16,6 +17,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<MessagingAndSocialService>();
 
         builder.Services.AddSingleton<AppwriteClientService>();
+
+        // ZENOVA PHOTO GALLERY
+        builder.Services.AddSingleton<
+            IPhotoGalleryService,
+            PhotoGalleryService>();
 
         return builder.Build();
     }
