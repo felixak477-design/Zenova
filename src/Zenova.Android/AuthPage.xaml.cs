@@ -22,7 +22,6 @@ public partial class AuthPage : ContentPage
 
         _authService = authService;
 
-        // Appwrite phone verification is currently supported.
         VerificationMethodPicker.SelectedIndex = 1;
 
         ShowSignInMode();
@@ -133,13 +132,9 @@ public partial class AuthPage : ContentPage
         }
 
         if (_isRegisterMode)
-        {
             await HandleRegistrationAsync(email, password);
-        }
         else
-        {
             await SignInAsync(email, password);
-        }
     }
 
     // ---------------- REGISTRATION ----------------
@@ -174,8 +169,6 @@ public partial class AuthPage : ContentPage
             return;
         }
 
-        // Email OTP is not connected to the backend yet.
-        // Do not create an account and then silently send SMS.
         if (VerificationMethodPicker.SelectedIndex == 0)
         {
             ShowError(
@@ -190,7 +183,6 @@ public partial class AuthPage : ContentPage
             return;
         }
 
-        // DatePicker.Date may be nullable in this project.
         DateTime? selectedDate = DobPicker.Date;
 
         if (!selectedDate.HasValue)
@@ -278,7 +270,7 @@ public partial class AuthPage : ContentPage
 
             if (result.RequiresPhoneVerification)
             {
-                string phone = result.PhoneNumber;
+                string phone = result.PhoneNumber ?? "";
 
                 if (string.IsNullOrWhiteSpace(phone))
                 {
@@ -301,8 +293,6 @@ public partial class AuthPage : ContentPage
                     }
                 }
 
-                // Signing in again and requesting a new code
-                // gives an unverified user another verification attempt.
                 await CompletePhoneVerificationAsync(
                     phone,
                     password);
@@ -342,51 +332,16 @@ public partial class AuthPage : ContentPage
         }
 
         await DisplayAlert(
-            "Verify your phone",
+            "Verification code requested",
             "A verification code has been requested for " +
-            phone + ".",
+            phone + ". Enter it on the next screen.",
             "Continue");
 
-        string? code = await DisplayPromptAsync(
-            "Phone verification",
-            "Enter the six-digit code sent to your phone.",
-            "Verify",
-            "Cancel",
-            "Six-digit code",
-            6,
-            Keyboard.Numeric);
-
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            ShowError(
-                "Phone verification is required before entering Zenova.");
-            return;
-        }
-
-        code = code.Trim();
-
-        if (code.Length != 6 ||
-            !code.All(char.IsDigit))
-        {
-            ShowError("Enter a valid six-digit verification code.");
-            return;
-        }
-
-        var verifyResult =
-            await _authService.VerifyPhoneAsync(code);
-
-        if (!verifyResult.Success)
-        {
-            ShowError(verifyResult.Message);
-            return;
-        }
-
-        await DisplayAlert(
-            "Verified",
-            "Your phone number has been verified successfully.",
-            "Continue");
-
-        await Navigation.PushAsync(new HomePage());
+        await Navigation.PushAsync(
+            new PhoneVerificationPage(
+                _authService,
+                phone,
+                password));
     }
 
     // ---------------- ERROR HANDLING ----------------
