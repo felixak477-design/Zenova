@@ -45,7 +45,8 @@ public partial class AuthPage : ContentPage
     {
         _passwordVisible = !_passwordVisible;
         PasswordEntry.IsPassword = !_passwordVisible;
-        TogglePasswordButton.Text = _passwordVisible ? "Hide" : "Show";
+        TogglePasswordButton.Text =
+            _passwordVisible ? "Hide" : "Show";
     }
 
     private void OnSignInTabClicked(object sender, EventArgs e)
@@ -291,6 +292,14 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
+            // Email verification is required.
+            if (result.RequiresEmailVerification)
+            {
+                await CompleteEmailVerificationAsync();
+                return;
+            }
+
+            // Phone verification is required.
             if (result.RequiresPhoneVerification)
             {
                 string phone = result.PhoneNumber ?? "";
