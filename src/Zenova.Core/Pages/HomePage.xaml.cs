@@ -1,4 +1,3 @@
-
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -36,6 +35,7 @@ public partial class HomePage : ContentPage
         Loaded += async (_, _) => await LoadPostsAsync();
     }
 
+    // LOAD HOMEPAGE POSTS
     private async Task LoadPostsAsync()
     {
         if (_appwrite == null)
@@ -102,8 +102,52 @@ public partial class HomePage : ContentPage
                 p => char.ToUpperInvariant(p[0])));
     }
 
+    // OPEN CREATE MENU
     private async void OnPlusClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
+    {
+        CreateMenuOverlay.Opacity = 0;
+        CreateMenuOverlay.IsVisible = true;
+
+        await CreateMenuOverlay.FadeTo(
+            1,
+            180,
+            Easing.CubicOut);
+    }
+
+    // CLOSE CREATE MENU
+    private async Task CloseCreateMenuAsync()
+    {
+        if (!CreateMenuOverlay.IsVisible)
+            return;
+
+        await CreateMenuOverlay.FadeTo(
+            0,
+            120,
+            Easing.CubicIn);
+
+        CreateMenuOverlay.IsVisible = false;
+    }
+
+    private async void OnCreateMenuBackdropTapped(
+        object? sender,
+        EventArgs e)
+    {
+        await CloseCreateMenuAsync();
+    }
+
+    // CREATE POST
+    private async void OnCreatePostClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await CloseCreateMenuAsync();
+
+        await CreateTextPostAsync();
+    }
+
+    private async Task CreateTextPostAsync()
     {
         string? content = await DisplayPromptAsync(
             "Create a post",
@@ -145,8 +189,49 @@ public partial class HomePage : ContentPage
         }
     }
 
+    // STORY OPTION
+    private async void OnCreateStoryClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await CloseCreateMenuAsync();
+
+        await DisplayAlert(
+            "Zenova Story",
+            "Story creation will be added next.",
+            "OK");
+    }
+
+    // REEL OPTION
+    private async void OnCreateReelClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await CloseCreateMenuAsync();
+
+        await DisplayAlert(
+            "Zenova Reels",
+            "Video creation will be added next.",
+            "OK");
+    }
+
+    // NOTE OPTION
+    private async void OnCreateNoteClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await CloseCreateMenuAsync();
+
+        await DisplayAlert(
+            "Zenova Note",
+            "Quick notes will be added next.",
+            "OK");
+    }
+
+    // FOR YOU
     private async void OnForYouClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         ForYouButton.BackgroundColor =
             Color.FromArgb("#6C5CE7");
@@ -157,8 +242,10 @@ public partial class HomePage : ContentPage
         await LoadPostsAsync();
     }
 
+    // FOLLOWING
     private async void OnFollowingClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         FollowingButton.BackgroundColor =
             Color.FromArgb("#6C5CE7");
@@ -172,8 +259,10 @@ public partial class HomePage : ContentPage
             "OK");
     }
 
+    // FEED SCROLL
     private void OnFeedScrolled(
-        object? sender, ItemsViewScrolledEventArgs e)
+        object? sender,
+        ItemsViewScrolledEventArgs e)
     {
         if (e.FirstVisibleItemIndex >= 0 &&
             e.FirstVisibleItemIndex < FilteredPosts.Count)
@@ -183,8 +272,10 @@ public partial class HomePage : ContentPage
         }
     }
 
+    // LIKE POST
     private void OnLikeClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         if (sender is Button button &&
             button.CommandParameter is FeedPostItem post)
@@ -194,8 +285,10 @@ public partial class HomePage : ContentPage
         }
     }
 
+    // NOTIFICATIONS
     private async void OnAlertClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         await DisplayAlert(
             "Alerts",
@@ -203,8 +296,10 @@ public partial class HomePage : ContentPage
             "OK");
     }
 
+    // MESSAGES
     private async void OnMessagesClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         await Navigation.PushAsync(
             new MessagesPage(
@@ -212,8 +307,10 @@ public partial class HomePage : ContentPage
                 _currentVisiblePost?.BodyText));
     }
 
+    // SEARCH
     private async void OnSearchClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         await DisplayAlert(
             "Search",
@@ -221,8 +318,10 @@ public partial class HomePage : ContentPage
             "OK");
     }
 
+    // BOTTOM REELS
     private async void OnReelsClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         await DisplayAlert(
             "Reels",
@@ -230,15 +329,19 @@ public partial class HomePage : ContentPage
             "OK");
     }
 
+    // PROFILE
     private async void OnProfileClicked(
-        object? sender, EventArgs e)
+        object? sender,
+        EventArgs e)
     {
         await Navigation.PushAsync(new ProfilePage());
     }
 }
 
+// STORY MODEL
 public record StoryItem(string Name, string Initials);
 
+// FEED POST MODEL
 public class FeedPostItem : INotifyPropertyChanged
 {
     private bool _isLiked;
@@ -255,8 +358,10 @@ public class FeedPostItem : INotifyPropertyChanged
     public string TopicTag { get; set; } = "All";
 
     public bool IsQuote { get; set; }
+
     public bool HasBody =>
         !string.IsNullOrWhiteSpace(BodyText);
+
     public bool HasImage =>
         !string.IsNullOrWhiteSpace(ImageUrl);
 
