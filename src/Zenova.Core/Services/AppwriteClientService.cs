@@ -22,6 +22,7 @@ public sealed partial class AppwriteClientService
         public string Email { get; init; } = "";
         public string Name { get; init; } = "";
         public bool RequiresPhoneVerification { get; init; }
+        public bool RequiresEmailVerification { get; init; }
         public string PhoneNumber { get; init; } = "";
     }
 
@@ -80,8 +81,6 @@ public sealed partial class AppwriteClientService
             string userId = accountDoc.RootElement
                 .GetProperty("$id").GetString() ?? "";
 
-            // A new account must be able to continue registration
-            // before its phone number has been verified.
             var sessionResult =
                 await CreateEmailSessionAsync(
                     email,
@@ -213,16 +212,23 @@ public sealed partial class AppwriteClientService
                     "Session received, but Appwrite could not authenticate it.");
             }
 
-            // Block normal sign-in when phone verification is incomplete.
+            // Either verified email or verified phone is sufficient.
             if (requireVerifiedPhone &&
-                !user.Value.PhoneVerification)
+                !user.Value.PhoneVerification &&
+                !user.Value.EmailVerification)
             {
+                bool hasPhone = !string.IsNullOrWhiteSpace(
+                    user.Value.PhoneNumber);
+
                 return new AuthResult
                 {
                     Success = false,
-                    RequiresPhoneVerification = true,
+                    RequiresPhoneVerification = hasPhone,
+                    RequiresEmailVerification = !hasPhone,
                     PhoneNumber = user.Value.PhoneNumber,
-                    Message = "Your phone number has not been verified.",
+                    Message = hasPhone
+                        ? "Your phone number needs verification."
+                        : "Your email address needs verification.",
                     UserId = user.Value.UserId,
                     Email = user.Value.Email,
                     Name = user.Value.Name
@@ -251,7 +257,8 @@ public sealed partial class AppwriteClientService
         string Email,
         string Name,
         string PhoneNumber,
-        bool PhoneVerification)?> GetCurrentUserAsync()
+        bool PhoneVerification,
+        bool EmailVerification)?> GetCurrentUserAsync()
     {
         try
         {
@@ -282,8 +289,12 @@ public sealed partial class AppwriteClientService
                     ? phone.GetString() ?? "" : "",
 
                 root.TryGetProperty(
-                    "phoneVerification", out var verified) &&
-                verified.ValueKind == JsonValueKind.True
+                    "phoneVerification", out var phoneVerified) &&
+                phoneVerified.ValueKind == JsonValueKind.True,
+
+                root.TryGetProperty(
+                    "emailVerification", out var emailVerified) &&
+                emailVerified.ValueKind == JsonValueKind.True
             );
         }
         catch
