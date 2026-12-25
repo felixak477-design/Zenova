@@ -266,7 +266,7 @@ public sealed partial class AppwriteClientService
 
             using var response = await SendAsync(
                 HttpMethod.Put,
-                "/account/verification/phone",
+                "/account/verifications/phone",
                 new
                 {
                     userId = user.Value.UserId,
