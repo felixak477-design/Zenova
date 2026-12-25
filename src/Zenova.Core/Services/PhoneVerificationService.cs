@@ -1,10 +1,150 @@
 using System;
+using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Maui.Storage;
 
 namespace Zenova.Core.Services;
 
 public sealed partial class AppwriteClientService
 {
+    private const string EmailVerificationUserIdKey =
+        "zenova_email_verification_user_id";
+
+    // ================= EMAIL VERIFICATION =================
+
+    public async Task<AuthResult> SendEmailVerificationAsync()
+    {
+        try
+        {
+            // Appwrite sends a six-digit code to the signed-in
+            // user's email address.
+            using var response = await SendAsync(
+                HttpMethod.Post,
+                "/account/verification/email",
+                null,
+                true);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = await ReadErrorAsync(response)
+                };
+            }
+
+            using var document = JsonDocument.Parse(
+                await response.Content.ReadAsStringAsync());
+
+            string userId = document.RootElement
+                .TryGetProperty("userId", out var userIdElement)
+                    ? userIdElement.GetString() ?? ""
+                    : "";
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = "Appwrite did not return the verification user ID."
+                };
+            }
+
+            // Required later when confirming the email code.
+            await SecureStorage.Default.SetAsync(
+                EmailVerificationUserIdKey,
+                userId);
+
+            return new AuthResult
+            {
+                Success = true,
+                Message = "A six-digit verification code has been sent to your email.",
+                UserId = userId
+            };
+        }
+        catch (Exception ex)
+        {
+            return new AuthResult
+            {
+                Success = false,
+                Message = ex.Message
+            };
+        }
+    }
+
+    public async Task<AuthResult> VerifyEmailAsync(string code)
+    {
+        try
+        {
+            code = code?.Trim() ?? "";
+
+            if (code.Length != 6 || !IsSixDigitCode(code))
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = "Enter the six-digit code sent to your email."
+                };
+            }
+
+            string? userId =
+                await SecureStorage.Default.GetAsync(
+                    EmailVerificationUserIdKey);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = "Your email verification session was not found. Request a new code."
+                };
+            }
+
+            using var response = await SendAsync(
+                HttpMethod.Put,
+                "/account/verification/email",
+                new
+                {
+                    userId,
+                    secret = code
+                },
+                true);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AuthResult
+                {
+                    Success = false,
+                    Message = await ReadErrorAsync(response)
+                };
+            }
+
+            SecureStorage.Default.Remove(
+                EmailVerificationUserIdKey);
+
+            var user = await GetCurrentUserAsync();
+
+            return new AuthResult
+            {
+                Success = true,
+                Message = "Your email address has been verified.",
+                UserId = user?.UserId ?? userId,
+                Email = user?.Email ?? "",
+                Name = user?.Name ?? ""
+            };
+        }
+        catch (Exception ex)
+        {
+            return new AuthResult
+            {
+                Success = false,
+                Message = ex.Message
+            };
+        }
+    }
+
+    // ================= PHONE / SMS VERIFICATION =================
+
     public async Task<AuthResult> SendPhoneVerificationAsync(
         string phone,
         string password)
@@ -13,38 +153,12 @@ public sealed partial class AppwriteClientService
         {
             phone = phone?.Trim() ?? "";
 
-            if (string.IsNullOrWhiteSpace(phone) ||
-                !phone.StartsWith("+"))
+            if (!IsValidInternationalPhone(phone))
             {
                 return new AuthResult
                 {
                     Success = false,
-                    Message = "Enter your phone number with country code, for example +254712345678."
-                };
-            }
-
-            int digitCount = 0;
-
-            foreach (char character in phone)
-            {
-                if (char.IsDigit(character))
-                    digitCount++;
-                else if (character != '+')
-                {
-                    return new AuthResult
-                    {
-                        Success = false,
-                        Message = "Use only digits and the leading + in your phone number."
-                    };
-                }
-            }
-
-            if (digitCount < 8 || digitCount > 15)
-            {
-                return new AuthResult
-                {
-                    Success = false,
-                    Message = "Enter a valid international phone number."
+                    Message = "Enter a valid international phone number, for example +254712345678."
                 };
             }
 
@@ -77,10 +191,10 @@ public sealed partial class AppwriteClientService
                 };
             }
 
-            // Request the SMS verification code.
+            // Ask Appwrite to send the SMS verification code.
             using var sendCode = await SendAsync(
                 HttpMethod.Post,
-                "/account/verifications/phone",
+                "/account/verification/phone",
                 null,
                 true);
 
@@ -107,10 +221,11 @@ public sealed partial class AppwriteClientService
             return new AuthResult
             {
                 Success = true,
-                Message = "A verification code has been sent to your phone.",
+                Message = "A six-digit verification code has been sent by SMS.",
                 UserId = user.Value.UserId,
                 Email = user.Value.Email,
-                Name = user.Value.Name
+                Name = user.Value.Name,
+                PhoneNumber = phone
             };
         }
         catch (Exception ex)
@@ -129,25 +244,13 @@ public sealed partial class AppwriteClientService
         {
             code = code?.Trim() ?? "";
 
-            if (code.Length != 6)
+            if (code.Length != 6 || !IsSixDigitCode(code))
             {
                 return new AuthResult
                 {
                     Success = false,
                     Message = "Enter the six-digit code sent to your phone."
                 };
-            }
-
-            foreach (char character in code)
-            {
-                if (!char.IsDigit(character))
-                {
-                    return new AuthResult
-                    {
-                        Success = false,
-                        Message = "The verification code must contain six digits."
-                    };
-                }
             }
 
             var user = await GetCurrentUserAsync();
@@ -161,7 +264,7 @@ public sealed partial class AppwriteClientService
                 };
             }
 
-            using var verify = await SendAsync(
+            using var response = await SendAsync(
                 HttpMethod.Put,
                 "/account/verification/phone",
                 new
@@ -171,12 +274,12 @@ public sealed partial class AppwriteClientService
                 },
                 true);
 
-            if (!verify.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
             {
                 return new AuthResult
                 {
                     Success = false,
-                    Message = await ReadErrorAsync(verify)
+                    Message = await ReadErrorAsync(response)
                 };
             }
 
@@ -186,7 +289,8 @@ public sealed partial class AppwriteClientService
                 Message = "Your phone number has been verified.",
                 UserId = user.Value.UserId,
                 Email = user.Value.Email,
-                Name = user.Value.Name
+                Name = user.Value.Name,
+                PhoneNumber = user.Value.PhoneNumber
             };
         }
         catch (Exception ex)
@@ -197,5 +301,43 @@ public sealed partial class AppwriteClientService
                 Message = ex.Message
             };
         }
+    }
+
+    // ================= VALIDATION HELPERS =================
+
+    private static bool IsSixDigitCode(string code)
+    {
+        foreach (char character in code)
+        {
+            if (!char.IsDigit(character))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsValidInternationalPhone(string phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone) ||
+            !phone.StartsWith("+"))
+        {
+            return false;
+        }
+
+        int digitCount = 0;
+
+        foreach (char character in phone)
+        {
+            if (char.IsDigit(character))
+            {
+                digitCount++;
+            }
+            else if (character != '+')
+            {
+                return false;
+            }
+        }
+
+        return digitCount >= 8 && digitCount <= 15;
     }
 }
