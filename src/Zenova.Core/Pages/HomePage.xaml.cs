@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui.Storage;
 using Zenova.Core.Services;
 
 namespace Zenova.Core.Pages;
@@ -10,6 +11,7 @@ public partial class HomePage : ContentPage
 {
     private readonly AppwriteClientService? _appwrite;
     private FeedPostItem? _currentVisiblePost;
+    private FileResult? _selectedPostImage;
 
     public ObservableCollection<FeedPostItem> FilteredPosts { get; } = new();
 
@@ -137,16 +139,36 @@ public partial class HomePage : ContentPage
         await CloseCreateMenuAsync();
     }
 
-    // CREATE POST
+    // CREATE POST - OPEN ZENOVA GALLERY
     private async void OnCreatePostClicked(
         object? sender,
         EventArgs e)
     {
         await CloseCreateMenuAsync();
 
-        await CreateTextPostAsync();
+        try
+        {
+            await Navigation.PushAsync(
+                new PhotoGalleryPage(async file =>
+                {
+                    _selectedPostImage = file;
+
+                    await DisplayAlert(
+                        "Photo selected",
+                        "Your photo is ready. Next we'll add the caption and upload it.",
+                        "Continue");
+                }));
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Gallery error",
+                ex.Message,
+                "OK");
+        }
     }
 
+    // CREATE TEXT POST
     private async Task CreateTextPostAsync()
     {
         string? content = await DisplayPromptAsync(
