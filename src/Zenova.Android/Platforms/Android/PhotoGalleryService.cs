@@ -14,7 +14,7 @@ public class PhotoGalleryService : IPhotoGalleryService
         {
             var photos = new List<GalleryPhoto>();
 
-            var context = Android.App.Application.Context;
+            var context = global::Android.App.Application.Context;
 
             var collection =
                 MediaStore.Images.Media.ExternalContentUri;
@@ -27,8 +27,7 @@ public class PhotoGalleryService : IPhotoGalleryService
             };
 
             string sortOrder =
-                MediaStore.Images.Media.InterfaceConsts.DateAdded +
-                " DESC";
+                MediaStore.Images.Media.InterfaceConsts.DateAdded + " DESC";
 
             using ICursor? cursor =
                 context.ContentResolver?.Query(
@@ -64,10 +63,8 @@ public class PhotoGalleryService : IPhotoGalleryService
 
                 var imageSource = ImageSource.FromStream(() =>
                 {
-                    var stream =
-                        context.ContentResolver?.OpenInputStream(photoUri);
-
-                    return stream ?? Stream.Null;
+                    return context.ContentResolver?.OpenInputStream(photoUri)
+                        ?? Stream.Null;
                 });
 
                 photos.Add(new GalleryPhoto
@@ -85,19 +82,18 @@ public class PhotoGalleryService : IPhotoGalleryService
         });
     }
 
-    // Convert the selected Android photo into a temporary file
     public async Task<FileResult?> GetFileResultAsync(
         GalleryPhoto photo)
     {
         if (string.IsNullOrWhiteSpace(photo.Id))
             return null;
 
-        var context = Android.App.Application.Context;
+        var context = global::Android.App.Application.Context;
 
-        var uri = Android.Net.Uri.Parse(photo.Id);
+        var uri = global::Android.Net.Uri.Parse(photo.Id);
 
         using var input =
-            context.ContentResolver?.OpenInputStream(uri!);
+            context.ContentResolver?.OpenInputStream(uri);
 
         if (input == null)
             throw new InvalidOperationException(
