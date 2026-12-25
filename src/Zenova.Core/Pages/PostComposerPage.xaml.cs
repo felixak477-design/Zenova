@@ -57,7 +57,6 @@ public partial class PostComposerPage : ContentPage
                 "Caption required",
                 "Please write something before publishing.",
                 "OK");
-
             return;
         }
 
@@ -67,7 +66,6 @@ public partial class PostComposerPage : ContentPage
                 "Connection error",
                 "Zenova could not connect to its publishing service.",
                 "OK");
-
             return;
         }
 
@@ -87,7 +85,16 @@ public partial class PostComposerPage : ContentPage
                 "Your photo and caption have been published successfully.",
                 "OK");
 
-            await Navigation.PopToRootAsync();
+            // Return to HomePage, not the login page.
+            var homePage = Navigation.NavigationStack
+                .OfType<HomePage>()
+                .LastOrDefault();
+
+            await Navigation.PopAsync();
+
+            // Refresh the feed after returning home.
+            if (homePage != null)
+                await homePage.RefreshPostsAsync();
         }
         catch (Exception ex)
         {
