@@ -13,7 +13,7 @@ public sealed partial class AppwriteClientService
     private const string PhoneVerificationUserIdKey =
         "zenova_phone_verification_user_id";
 
-    // ================= EMAIL VERIFICATION =================
+    // EMAIL VERIFICATION
 
     public async Task<AuthResult> SendEmailVerificationAsync()
     {
@@ -26,22 +26,15 @@ public sealed partial class AppwriteClientService
                 true);
 
             if (!response.IsSuccessStatusCode)
-            {
-                return VerificationFailure(
-                    await ReadErrorAsync(response));
-            }
+                return VerificationFailure(await ReadErrorAsync(response));
 
             using var document = JsonDocument.Parse(
                 await response.Content.ReadAsStringAsync());
 
-            string userId = ReadString(
-                document.RootElement, "userId");
+            string userId = ReadString(document.RootElement, "userId");
 
             if (string.IsNullOrWhiteSpace(userId))
-            {
-                return VerificationFailure(
-                    "Appwrite did not return the verification user ID.");
-            }
+                return VerificationFailure("Appwrite did not return the verification user ID.");
 
             await SecureStorage.Default.SetAsync(
                 EmailVerificationUserIdKey, userId);
@@ -66,39 +59,24 @@ public sealed partial class AppwriteClientService
             code = code?.Trim() ?? "";
 
             if (!IsSixDigitCode(code))
-            {
-                return VerificationFailure(
-                    "Enter the six-digit code sent to your email.");
-            }
+                return VerificationFailure("Enter the six-digit code sent to your email.");
 
-            string? userId =
-                await SecureStorage.Default.GetAsync(
-                    EmailVerificationUserIdKey);
+            string? userId = await SecureStorage.Default.GetAsync(
+                EmailVerificationUserIdKey);
 
             if (string.IsNullOrWhiteSpace(userId))
-            {
-                return VerificationFailure(
-                    "Your email verification session was not found. Request a new code.");
-            }
+                return VerificationFailure("Your email verification session was not found. Request a new code.");
 
             using var response = await SendAsync(
                 HttpMethod.Put,
                 "/account/verifications/email/otp",
-                new
-                {
-                    userId,
-                    secret = code
-                },
+                new { userId, secret = code },
                 true);
 
             if (!response.IsSuccessStatusCode)
-            {
-                return VerificationFailure(
-                    await ReadErrorAsync(response));
-            }
+                return VerificationFailure(await ReadErrorAsync(response));
 
-            SecureStorage.Default.Remove(
-                EmailVerificationUserIdKey);
+            SecureStorage.Default.Remove(EmailVerificationUserIdKey);
 
             var user = await GetCurrentUserAsync();
 
@@ -117,7 +95,7 @@ public sealed partial class AppwriteClientService
         }
     }
 
-    // ================= PHONE / SMS VERIFICATION =================
+    // PHONE / SMS VERIFICATION
 
     public async Task<AuthResult> SendPhoneVerificationAsync(
         string phone,
@@ -128,32 +106,19 @@ public sealed partial class AppwriteClientService
             phone = phone?.Trim() ?? "";
 
             if (!IsValidInternationalPhone(phone))
-            {
-                return VerificationFailure(
-                    "Enter a valid international phone number, for example +254712345678.");
-            }
+                return VerificationFailure("Enter a valid international phone number, for example +254712345678.");
 
             if (string.IsNullOrWhiteSpace(password))
-            {
-                return VerificationFailure(
-                    "Your password is required to update your phone number.");
-            }
+                return VerificationFailure("Your password is required to update your phone number.");
 
             using var updatePhone = await SendAsync(
                 HttpMethod.Patch,
                 "/account/phone",
-                new
-                {
-                    phone,
-                    password
-                },
+                new { phone, password },
                 true);
 
             if (!updatePhone.IsSuccessStatusCode)
-            {
-                return VerificationFailure(
-                    await ReadErrorAsync(updatePhone));
-            }
+                return VerificationFailure(await ReadErrorAsync(updatePhone));
 
             using var sendCode = await SendAsync(
                 HttpMethod.Post,
@@ -162,22 +127,15 @@ public sealed partial class AppwriteClientService
                 true);
 
             if (!sendCode.IsSuccessStatusCode)
-            {
-                return VerificationFailure(
-                    await ReadErrorAsync(sendCode));
-            }
+                return VerificationFailure(await ReadErrorAsync(sendCode));
 
             using var document = JsonDocument.Parse(
                 await sendCode.Content.ReadAsStringAsync());
 
-            string userId = ReadString(
-                document.RootElement, "userId");
+            string userId = ReadString(document.RootElement, "userId");
 
             if (string.IsNullOrWhiteSpace(userId))
-            {
-                return VerificationFailure(
-                    "Appwrite did not return the SMS verification user ID.");
-            }
+                return VerificationFailure("Appwrite did not return the SMS verification user ID.");
 
             await SecureStorage.Default.SetAsync(
                 PhoneVerificationUserIdKey, userId);
@@ -207,39 +165,24 @@ public sealed partial class AppwriteClientService
             code = code?.Trim() ?? "";
 
             if (!IsSixDigitCode(code))
-            {
-                return VerificationFailure(
-                    "Enter the six-digit code sent to your phone.");
-            }
+                return VerificationFailure("Enter the six-digit code sent to your phone.");
 
-            string? userId =
-                await SecureStorage.Default.GetAsync(
-                    PhoneVerificationUserIdKey);
+            string? userId = await SecureStorage.Default.GetAsync(
+                PhoneVerificationUserIdKey);
 
             if (string.IsNullOrWhiteSpace(userId))
-            {
-                return VerificationFailure(
-                    "Your SMS verification session was not found. Request a new code.");
-            }
+                return VerificationFailure("Your SMS verification session was not found. Request a new code.");
 
             using var response = await SendAsync(
                 HttpMethod.Put,
                 "/account/verifications/phone",
-                new
-                {
-                    userId,
-                    secret = code
-                },
+                new { userId, secret = code },
                 true);
 
             if (!response.IsSuccessStatusCode)
-            {
-                return VerificationFailure(
-                    await ReadErrorAsync(response));
-            }
+                return VerificationFailure(await ReadErrorAsync(response));
 
-            SecureStorage.Default.Remove(
-                PhoneVerificationUserIdKey);
+            SecureStorage.Default.Remove(PhoneVerificationUserIdKey);
 
             var user = await GetCurrentUserAsync();
 
@@ -259,17 +202,7 @@ public sealed partial class AppwriteClientService
         }
     }
 
-    // ================= HELPERS =================
-
-    private static string ReadString(
-        JsonElement element,
-        string name)
-    {
-        return element.TryGetProperty(name, out var value) &&
-               value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? ""
-            : "";
-    }
+    // VALIDATION HELPERS
 
     private static bool IsSixDigitCode(string code)
     {
@@ -289,9 +222,7 @@ public sealed partial class AppwriteClientService
     {
         if (string.IsNullOrWhiteSpace(phone) ||
             !phone.StartsWith("+"))
-        {
             return false;
-        }
 
         int digitCount = 0;
 
@@ -300,13 +231,9 @@ public sealed partial class AppwriteClientService
             char character = phone[i];
 
             if (char.IsDigit(character))
-            {
                 digitCount++;
-            }
             else if (character != '+' || i != 0)
-            {
                 return false;
-            }
         }
 
         return digitCount >= 8 && digitCount <= 15;
