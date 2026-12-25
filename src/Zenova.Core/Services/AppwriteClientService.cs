@@ -10,6 +10,7 @@ public sealed partial class AppwriteClientService
     private const string Endpoint = "https://fra.cloud.appwrite.io/v1";
     private const string ProjectId = "6b2abf020017e4f7cc08";
     private const string DatabaseId = "zenova-main";
+    private const string StorageBucketId = "6b2abfdd0010d63ad624";
     private const string SessionKey = "zenova_appwrite_session";
 
     private readonly HttpClient _http = new();
@@ -145,7 +146,6 @@ public sealed partial class AppwriteClientService
     {
         try
         {
-            // Close an existing session before creating another.
             string? existingSession =
                 await SecureStorage.Default.GetAsync(SessionKey);
 
@@ -167,19 +167,16 @@ public sealed partial class AppwriteClientService
                 }
             }
 
-            // Clear old local session credentials.
             SecureStorage.Default.Remove(SessionKey);
             SecureStorage.Default.Remove(SessionKey + "_legacy");
             SecureStorage.Default.Remove("zenova_email");
 
-            // Clear old verification request IDs.
             SecureStorage.Default.Remove(
                 "zenova_email_verification_user_id");
 
             SecureStorage.Default.Remove(
                 "zenova_phone_verification_user_id");
 
-            // Create the new Appwrite session.
             using var response = await SendAsync(
                 HttpMethod.Post,
                 "/account/sessions/email",
@@ -248,7 +245,6 @@ public sealed partial class AppwriteClientService
                     "Session received, but Appwrite could not authenticate it.");
             }
 
-            // Either verified email or verified phone is sufficient.
             if (requireVerifiedPhone &&
                 !user.Value.PhoneVerification &&
                 !user.Value.EmailVerification)
@@ -391,6 +387,75 @@ public sealed partial class AppwriteClientService
                 await ReadErrorAsync(response));
     }
 
+    // ---------------- CREATE PHOTO POST ----------------
+
+    public async Task CreatePostWithImageAsync(
+        string caption,
+        FileResult image,
+        string topicTag = "All")
+    {
+        if (string.IsNullOrWhiteSpace(caption))
+            throw new ArgumentException(
+                "Please write a caption before publishing.");
+
+        if (image == null)
+            throw new ArgumentException(
+                "Please select a photo.");
+
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in again.");
+
+        string fileId = await UploadPostImageAsync(image);
+
+        string authorName =
+            string.IsNullOrWhiteSpace(user.Value.Name)
+                ? user.Value.Email
+                : user.Value.Name;
+
+        string mediaUrl =
+            $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(fileId)}/view?project={ProjectId}";
+
+        var data = new Dictionary<string, object?>
+        {
+            ["authorId"] = user.Value.UserId,
+            ["authorName"] = authorName,
+            ["caption"] = caption.Trim(),
+            ["mediaFileId"] = fileId,
+            ["mediaUrl"] = mediaUrl,
+            ["isVideo"] = false,
+            ["topicTag"] = string.IsNullOrWhiteSpace(topicTag)
+                ? "All"
+                : topicTag,
+            ["createdAt"] = DateTime.UtcNow.ToString("O")
+        };
+
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            $"/tablesdb/{DatabaseId}/tables/posts/rows",
+            new
+            {
+                rowId = Guid.NewGuid().ToString("N"),
+                data,
+                permissions = new[]
+                {
+                    "read(\"users\")",
+                    $"update(\"user:{user.Value.UserId}\")",
+                    $"delete(\"user:{user.Value.UserId}\")"
+                }
+            },
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                "Photo uploaded, but post saving failed: " +
+                await ReadErrorAsync(response));
+    }
+
+    // ---------------- GET POSTS ----------------
+
     public async Task<List<PostRecord>> GetPostsAsync(
         int limit = 100)
     {
@@ -460,124 +525,127 @@ public sealed partial class AppwriteClientService
             .ToList();
     }
 
-    
-private const string StorageBucketId = "6b2abfdd0010d63ad624";
+    // ---------------- UPLOAD POST IMAGE ----------------
 
-public async Task<string> UploadPostImageAsync(FileResult image)
-{
-    if (image == null)
-        throw new ArgumentException("Please select an image.");
-
-    var user = await GetCurrentUserAsync();
-
-    if (user == null)
-        throw new InvalidOperationException(
-            "Please sign in before uploading.");
-
-    await using var fileStream = await image.OpenReadAsync();
-
-    using var request = new HttpRequestMessage(
-        HttpMethod.Post,
-        $"{Endpoint}/storage/buckets/{StorageBucketId}/files");
-
-    request.Headers.Add("X-Appwrite-Project", ProjectId);
-    await AddSessionCookieAsync(request);
-
-    using var multipart = new MultipartFormDataContent();
-
-    multipart.Add(
-        new StringContent("unique()"),
-        "fileId");
-
-    multipart.Add(
-        new StringContent("read(\"users\")"),
-        "permissions[]");
-
-    multipart.Add(
-        new StringContent($"update(\"user:{user.Value.UserId}\")"),
-        "permissions[]");
-
-    multipart.Add(
-        new StringContent($"delete(\"user:{user.Value.UserId}\")"),
-        "permissions[]");
-
-    var fileContent = new StreamContent(fileStream);
-
-    fileContent.Headers.ContentType =
-        new MediaTypeHeaderValue(
-            string.IsNullOrWhiteSpace(image.ContentType)
-                ? "application/octet-stream"
-                : image.ContentType);
-
-    multipart.Add(
-        fileContent,
-        "file",
-        image.FileName);
-
-    request.Content = multipart;
-
-    using var response = await _http.SendAsync(request);
-
-    if (!response.IsSuccessStatusCode)
-        throw new InvalidOperationException(
-            await ReadErrorAsync(response));
-
-    using var document = JsonDocument.Parse(
-        await response.Content.ReadAsStringAsync());
-
-    return ReadString(document.RootElement, "$id");
-}
-
-public async Task<byte[]> GetPostImageBytesAsync(string fileId)
-{
-    if (string.IsNullOrWhiteSpace(fileId))
-        throw new ArgumentException("Image file ID is missing.");
-
-    using var request = new HttpRequestMessage(
-        HttpMethod.Get,
-        $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(fileId)}/view");
-
-    request.Headers.Add("X-Appwrite-Project", ProjectId);
-    await AddSessionCookieAsync(request);
-
-    using var response = await _http.SendAsync(request);
-
-    if (!response.IsSuccessStatusCode)
-        throw new InvalidOperationException(
-            await ReadErrorAsync(response));
-
-    return await response.Content.ReadAsByteArrayAsync();
-}
-
-private async Task AddSessionCookieAsync(
-    HttpRequestMessage request)
-{
-    string? session =
-        await SecureStorage.Default.GetAsync(SessionKey);
-
-    if (string.IsNullOrWhiteSpace(session))
-        throw new InvalidOperationException(
-            "Your session has expired. Please sign in again.");
-
-    string cookie =
-        $"a_session_{ProjectId}={session}";
-
-    string? legacy =
-        await SecureStorage.Default.GetAsync(
-            SessionKey + "_legacy");
-
-    if (!string.IsNullOrWhiteSpace(legacy))
+    public async Task<string> UploadPostImageAsync(FileResult image)
     {
-        cookie +=
-            $"; a_session_{ProjectId}_legacy={legacy}";
+        if (image == null)
+            throw new ArgumentException("Please select an image.");
+
+        var user = await GetCurrentUserAsync();
+
+        if (user == null)
+            throw new InvalidOperationException(
+                "Please sign in before uploading.");
+
+        await using var fileStream = await image.OpenReadAsync();
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{Endpoint}/storage/buckets/{StorageBucketId}/files");
+
+        request.Headers.Add("X-Appwrite-Project", ProjectId);
+        await AddSessionCookieAsync(request);
+
+        using var multipart = new MultipartFormDataContent();
+
+        multipart.Add(
+            new StringContent("unique()"),
+            "fileId");
+
+        multipart.Add(
+            new StringContent("read(\"users\")"),
+            "permissions[]");
+
+        multipart.Add(
+            new StringContent($"update(\"user:{user.Value.UserId}\")"),
+            "permissions[]");
+
+        multipart.Add(
+            new StringContent($"delete(\"user:{user.Value.UserId}\")"),
+            "permissions[]");
+
+        var fileContent = new StreamContent(fileStream);
+
+        fileContent.Headers.ContentType =
+            new MediaTypeHeaderValue(
+                string.IsNullOrWhiteSpace(image.ContentType)
+                    ? "application/octet-stream"
+                    : image.ContentType);
+
+        multipart.Add(
+            fileContent,
+            "file",
+            image.FileName);
+
+        request.Content = multipart;
+
+        using var response = await _http.SendAsync(request);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        return ReadString(document.RootElement, "$id");
     }
 
-    request.Headers.TryAddWithoutValidation(
-        "Cookie",
-        cookie);
-}
+    // ---------------- GET POST IMAGE ----------------
 
-    // ---------------- MESSAGES ---------------
+    public async Task<byte[]> GetPostImageBytesAsync(string fileId)
+    {
+        if (string.IsNullOrWhiteSpace(fileId))
+            throw new ArgumentException("Image file ID is missing.");
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(fileId)}/view");
+
+        request.Headers.Add("X-Appwrite-Project", ProjectId);
+        await AddSessionCookieAsync(request);
+
+        using var response = await _http.SendAsync(request);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                await ReadErrorAsync(response));
+
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
+    // ---------------- SESSION COOKIE ----------------
+
+    private async Task AddSessionCookieAsync(
+        HttpRequestMessage request)
+    {
+        string? session =
+            await SecureStorage.Default.GetAsync(SessionKey);
+
+        if (string.IsNullOrWhiteSpace(session))
+            throw new InvalidOperationException(
+                "Your session has expired. Please sign in again.");
+
+        string cookie =
+            $"a_session_{ProjectId}={session}";
+
+        string? legacy =
+            await SecureStorage.Default.GetAsync(
+                SessionKey + "_legacy");
+
+        if (!string.IsNullOrWhiteSpace(legacy))
+        {
+            cookie +=
+                $"; a_session_{ProjectId}_legacy={legacy}";
+        }
+
+        request.Headers.TryAddWithoutValidation(
+            "Cookie",
+            cookie);
+    }
+
+    // ---------------- MESSAGES ----------------
 
     public async Task SendMessageAsync(
         string recipientId,
