@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Zenova.Core.Pages.PostComposerPage"
+    Title="Create Post"
+    BackgroundColor="#0B0920">
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Padding="18">
+
+        <!-- HEADER -->
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              Padding="0,8,0,18">
+
+            <Button Text="✕"
+                    BackgroundColor="#292449"
+                    TextColor="White"
+                    CornerRadius="20"
+                    WidthRequest="42"
+                    HeightRequest="42"
+                    Clicked="OnCancelClicked"/>
+
+            <Label Grid.Column="1"
+                   Text="Create Post"
+                   TextColor="White"
+                   FontSize="21"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"/>
+
+            <Label Grid.Column="2"
+                   Text="ZENOVA"
+                   TextColor="#A99BFF"
+                   FontSize="11"
+                   FontAttributes="Bold"
+                   VerticalOptions="Center"/>
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="18">
+
+                <!-- PHOTO PREVIEW -->
+                <Border
+                    BackgroundColor="#17132F"
+                    Stroke="#5547A8"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="5"
+                    HeightRequest="330">
+
+                    <Image x:Name="PhotoPreview"
+                           Aspect="AspectFit"
+                           BackgroundColor="#100D25"/>
+                </Border>
+
+                <Label Text="Write a caption"
+                       TextColor="White"
+                       FontSize="17"
+                       FontAttributes="Bold"/>
+
+                <!-- CAPTION -->
+                <Border
+                    BackgroundColor="#17132F"
+                    Stroke="#39305F"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="12">
+
+                    <Editor
+                        x:Name="CaptionEditor"
+                        Placeholder="Share your thoughts with Zenova..."
+                        PlaceholderColor="#918BAA"
+                        TextColor="White"
+                        BackgroundColor="Transparent"
+                        AutoSize="TextChanges"
+                        MinimumHeightRequest="120"
+                        MaximumHeightRequest="220"
+                        MaxLength="3000"/>
+                </Border>
+
+                <Label Text="Your post will appear on the Zenova homepage."
+                       TextColor="#918BAA"
+                       FontSize="12"/>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- PUBLISH BUTTON -->
+        <Grid Grid.Row="2"
+              Padding="0,16,0,4">
+
+            <Button
+                x:Name="PublishButton"
+                Text="Publish Post"
+                BackgroundColor="#7657F5"
+                TextColor="White"
+                FontSize="16"
+                FontAttributes="Bold"
+                CornerRadius="16"
+                HeightRequest="54"
+                Clicked="OnPublishClicked"/>
+        </Grid>
+
+    </Grid>
+</ContentPage>
