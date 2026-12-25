@@ -194,7 +194,7 @@ public sealed partial class AppwriteClientService
             // Ask Appwrite to send the SMS verification code.
             using var sendCode = await SendAsync(
                 HttpMethod.Post,
-                "/account/verification/phone",
+                "/account/verifications/phone",
                 null,
                 true);
 
