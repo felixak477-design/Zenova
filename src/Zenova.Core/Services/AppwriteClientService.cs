@@ -1,883 +1,106 @@
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Storage;
+using Zenova.Core.Services;
 
-namespace Zenova.Core.Services;
+namespace Zenova.Core.Pages;
 
-public sealed partial class AppwriteClientService
+public partial class PostComposerPage : ContentPage
 {
-    private const string Endpoint = "https://fra.cloud.appwrite.io/v1";
-    private const string ProjectId = "6b2abf020017e4f7cc08";
-    private const string DatabaseId = "zenova-main";
-    private const string SessionKey = "zenova_appwrite_session";
+    private readonly FileResult _selectedImage;
+    private readonly AppwriteClientService? _appwrite;
+    private bool _publishing;
 
-    private readonly HttpClient _http = new();
-
-    public sealed class AuthResult
+    public PostComposerPage(FileResult selectedImage)
     {
-        public bool Success { get; init; }
-        public string Message { get; init; } = "";
-        public string UserId { get; init; } = "";
-        public string Email { get; init; } = "";
-        public string Name { get; init; } = "";
-        public bool RequiresPhoneVerification { get; init; }
-        public bool RequiresEmailVerification { get; init; }
-        public string PhoneNumber { get; init; } = "";
+        InitializeComponent();
+
+        _selectedImage = selectedImage;
+
+        _appwrite = Application.Current?
+            .Handler?.MauiContext?.Services
+            .GetService<AppwriteClientService>();
+
+        PhotoPreview.Source = ImageSource.FromFile(
+            selectedImage.FullPath);
     }
 
-    public sealed class PostRecord
+    private async void OnCancelClicked(
+        object? sender,
+        EventArgs e)
     {
-        public string PostId { get; init; } = "";
-        public string AuthorId { get; init; } = "";
-        public string AuthorName { get; init; } = "";
-        public string Caption { get; init; } = "";
-        public string? QuoteText { get; init; }
-        public string? MediaFileId { get; init; }
-        public string? MediaUrl { get; init; }
-        public bool IsVideo { get; init; }
-        public string TopicTag { get; init; } = "All";
-        public DateTime CreatedAtUtc { get; init; }
+        if (_publishing)
+            return;
+
+        bool confirm = await DisplayAlert(
+            "Discard post?",
+            "Your selected photo and caption will be discarded.",
+            "Discard",
+            "Keep editing");
+
+        if (confirm)
+            await Navigation.PopAsync();
     }
 
-    public sealed class MessageRecord
+    private async void OnPublishClicked(
+        object? sender,
+        EventArgs e)
     {
-        public string MessageId { get; init; } = "";
-        public string SenderId { get; init; } = "";
-        public string RecipientId { get; init; } = "";
-        public string MessageText { get; init; } = "";
-        public DateTime CreatedAtUtc { get; init; }
-    }
+        if (_publishing)
+            return;
 
-    // ---------------- REGISTRATION ----------------
+        string caption = CaptionEditor.Text?.Trim() ?? "";
 
-    public async Task<AuthResult> RegisterAsync(
-        string email,
-        string password,
-        string fullName,
-        string institutionLevel,
-        DateTime dateOfBirth)
-    {
-        try
-        {
-            using var create = await SendAsync(
-                HttpMethod.Post,
-                "/account",
-                new
-                {
-                    userId = Guid.NewGuid().ToString("N"),
-                    email,
-                    password,
-                    name = fullName
-                },
-                false);
-
-            if (!create.IsSuccessStatusCode)
-                return Failure(await ReadErrorAsync(create));
-
-            using var accountDoc = JsonDocument.Parse(
-                await create.Content.ReadAsStringAsync());
-
-            string userId = accountDoc.RootElement
-                .GetProperty("$id").GetString() ?? "";
-
-            var sessionResult =
-                await CreateEmailSessionAsync(
-                    email,
-                    password,
-                    requireVerifiedPhone: false);
-
-            if (!sessionResult.Success)
-                return sessionResult;
-
-            using var profile = await SendAsync(
-                HttpMethod.Post,
-                $"/tablesdb/{DatabaseId}/tables/profiles/rows",
-                new
-                {
-                    rowId = userId,
-                    data = new
-                    {
-                        displayName = fullName,
-                        institutionLevel,
-                        dateOfBirth = dateOfBirth.Date
-                            .ToString("yyyy-MM-ddT00:00:00.000Z"),
-                        createdAt = DateTime.UtcNow.ToString("O")
-                    },
-                    permissions = new[]
-                    {
-                        $"read(\"user:{userId}\")",
-                        $"update(\"user:{userId}\")",
-                        $"delete(\"user:{userId}\")"
-                    }
-                },
-                true);
-
-            if (!profile.IsSuccessStatusCode)
-                return Failure(await ReadErrorAsync(profile));
-
-            return new AuthResult
-            {
-                Success = true,
-                Message = "Your Zenova account has been created.",
-                UserId = userId,
-                Email = email,
-                Name = fullName
-            };
-        }
-        catch (Exception ex)
-        {
-            return Failure(ex.Message);
-        }
-    }
-
-    // ---------------- SIGN IN ----------------
-
-    public Task<AuthResult> SignInAsync(
-        string email,
-        string password)
-        => CreateEmailSessionAsync(email, password);
-
-    private async Task<AuthResult> CreateEmailSessionAsync(
-        string email,
-        string password,
-        bool requireVerifiedPhone = true)
-    {
-        try
-        {
-            // Close an existing session before creating another.
-            string? existingSession =
-                await SecureStorage.Default.GetAsync(SessionKey);
-
-            if (!string.IsNullOrWhiteSpace(existingSession))
-            {
-                using var closeSession = await SendAsync(
-                    HttpMethod.Delete,
-                    "/account/sessions/current",
-                    null,
-                    true);
-
-                if (!closeSession.IsSuccessStatusCode &&
-                    closeSession.StatusCode !=
-                        System.Net.HttpStatusCode.Unauthorized)
-                {
-                    return Failure(
-                        "Could not close the previous session. " +
-                        await ReadErrorAsync(closeSession));
-                }
-            }
-
-            // Clear old local session credentials.
-            SecureStorage.Default.Remove(SessionKey);
-            SecureStorage.Default.Remove(SessionKey + "_legacy");
-            SecureStorage.Default.Remove("zenova_email");
-
-            // Clear old verification request IDs.
-            SecureStorage.Default.Remove(
-                "zenova_email_verification_user_id");
-
-            SecureStorage.Default.Remove(
-                "zenova_phone_verification_user_id");
-
-            // Create the new Appwrite session.
-            using var response = await SendAsync(
-                HttpMethod.Post,
-                "/account/sessions/email",
-                new { email, password },
-                false);
-
-            if (!response.IsSuccessStatusCode)
-                return Failure(await ReadErrorAsync(response));
-
-            if (!response.Headers.TryGetValues(
-                "Set-Cookie", out var cookies))
-            {
-                return Failure(
-                    "Appwrite did not return session cookies.");
-            }
-
-            string? sessionCookie = null;
-            string? legacyCookie = null;
-
-            foreach (var cookie in cookies)
-            {
-                string value = cookie.Split(';')[0].Trim();
-
-                string sessionName = $"a_session_{ProjectId}=";
-                string legacyName =
-                    $"a_session_{ProjectId}_legacy=";
-
-                if (value.StartsWith(
-                    sessionName, StringComparison.Ordinal))
-                {
-                    sessionCookie = value.Substring(
-                        sessionName.Length);
-                }
-                else if (value.StartsWith(
-                    legacyName, StringComparison.Ordinal))
-                {
-                    legacyCookie = value.Substring(
-                        legacyName.Length);
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(sessionCookie))
-                return Failure(
-                    "Appwrite session cookie was missing.");
-
-            await SecureStorage.Default.SetAsync(
-                SessionKey, sessionCookie);
-
-            if (!string.IsNullOrWhiteSpace(legacyCookie))
-            {
-                await SecureStorage.Default.SetAsync(
-                    SessionKey + "_legacy", legacyCookie);
-            }
-
-            await SecureStorage.Default.SetAsync(
-                "zenova_email", email);
-
-            var user = await GetCurrentUserAsync();
-
-            if (user == null)
-            {
-                SecureStorage.Default.Remove(SessionKey);
-                SecureStorage.Default.Remove(SessionKey + "_legacy");
-
-                return Failure(
-                    "Session received, but Appwrite could not authenticate it.");
-            }
-
-            // Either verified email or verified phone is sufficient.
-            if (requireVerifiedPhone &&
-                !user.Value.PhoneVerification &&
-                !user.Value.EmailVerification)
-            {
-                bool hasPhone = !string.IsNullOrWhiteSpace(
-                    user.Value.PhoneNumber);
-
-                return new AuthResult
-                {
-                    Success = false,
-                    RequiresPhoneVerification = hasPhone,
-                    RequiresEmailVerification = !hasPhone,
-                    PhoneNumber = user.Value.PhoneNumber,
-                    Message = hasPhone
-                        ? "Your phone number needs verification."
-                        : "Your email address needs verification.",
-                    UserId = user.Value.UserId,
-                    Email = user.Value.Email,
-                    Name = user.Value.Name
-                };
-            }
-
-            return new AuthResult
-            {
-                Success = true,
-                Message = "Signed in successfully.",
-                UserId = user.Value.UserId,
-                Email = user.Value.Email,
-                Name = user.Value.Name
-            };
-        }
-        catch (Exception ex)
-        {
-            return Failure(ex.Message);
-        }
-    }
-
-    // ---------------- CURRENT USER ----------------
-
-    public async Task<(
-        string UserId,
-        string Email,
-        string Name,
-        string PhoneNumber,
-        bool PhoneVerification,
-        bool EmailVerification)?> GetCurrentUserAsync()
-    {
-        try
-        {
-            using var response = await SendAsync(
-                HttpMethod.Get,
-                "/account",
-                null,
-                true);
-
-            if (!response.IsSuccessStatusCode)
-                return null;
-
-            using var doc = JsonDocument.Parse(
-                await response.Content.ReadAsStringAsync());
-
-            var root = doc.RootElement;
-
-            return (
-                root.GetProperty("$id").GetString() ?? "",
-
-                root.TryGetProperty("email", out var email)
-                    ? email.GetString() ?? "" : "",
-
-                root.TryGetProperty("name", out var name)
-                    ? name.GetString() ?? "" : "",
-
-                root.TryGetProperty("phone", out var phone)
-                    ? phone.GetString() ?? "" : "",
-
-                root.TryGetProperty(
-                    "phoneVerification", out var phoneVerified) &&
-                phoneVerified.ValueKind == JsonValueKind.True,
-
-                root.TryGetProperty(
-                    "emailVerification", out var emailVerified) &&
-                emailVerified.ValueKind == JsonValueKind.True
-            );
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    // ---------------- POSTS ----------------
-
-    public async Task CreatePostAsync(
-        string caption,
-        string topicTag = "All")
-    {
         if (string.IsNullOrWhiteSpace(caption))
-            throw new ArgumentException(
-                "Write something before publishing.");
-
-        var user = await GetCurrentUserAsync();
-
-        if (user == null)
-            throw new InvalidOperationException(
-                "Your session has expired. Please sign in again.");
-
-        string authorName = string.IsNullOrWhiteSpace(user.Value.Name)
-            ? user.Value.Email
-            : user.Value.Name;
-
-        var data = new Dictionary<string, object?>
         {
-            ["authorId"] = user.Value.UserId,
-            ["authorName"] = authorName,
-            ["caption"] = caption.Trim(),
-            ["isVideo"] = false,
-            ["topicTag"] = string.IsNullOrWhiteSpace(topicTag)
-                ? "All" : topicTag,
-            ["createdAt"] = DateTime.UtcNow.ToString("O")
-        };
+            await DisplayAlert(
+                "Caption required",
+                "Please write something before publishing.",
+                "OK");
 
-        using var response = await SendAsync(
-            HttpMethod.Post,
-            $"/tablesdb/{DatabaseId}/tables/posts/rows",
-            new
-            {
-                rowId = Guid.NewGuid().ToString("N"),
-                data,
-                permissions = new[]
-                {
-                    "read(\"users\")",
-                    $"update(\"user:{user.Value.UserId}\")",
-                    $"delete(\"user:{user.Value.UserId}\")"
-                }
-            },
-            true);
-
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(
-                await ReadErrorAsync(response));
-    }
-
-    public async Task<List<PostRecord>> GetPostsAsync(
-        int limit = 100)
-    {
-        var user = await GetCurrentUserAsync();
-
-        if (user == null)
-            throw new InvalidOperationException(
-                "Please sign in to view the Zenova feed.");
-
-        int safeLimit = Math.Clamp(limit, 1, 100);
-
-        using var response = await SendAsync(
-            HttpMethod.Get,
-            $"/tablesdb/{DatabaseId}/tables/posts/rows?limit={safeLimit}",
-            null,
-            true);
-
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(
-                await ReadErrorAsync(response));
-
-        using var doc = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync());
-
-        var result = new List<PostRecord>();
-
-        if (!doc.RootElement.TryGetProperty(
-                "rows", out var rows) ||
-            rows.ValueKind != JsonValueKind.Array)
-            return result;
-
-        foreach (var row in rows.EnumerateArray())
-        {
-            var data = row.TryGetProperty("data", out var rowData)
-                ? rowData : row;
-
-            string createdText = ReadString(data, "createdAt");
-
-            DateTime createdAt = DateTime.TryParse(
-                createdText,
-                null,
-                System.Globalization.DateTimeStyles.AdjustToUniversal |
-                System.Globalization.DateTimeStyles.AssumeUniversal,
-                out var parsed)
-                    ? parsed.ToUniversalTime()
-                    : DateTime.MinValue;
-
-            result.Add(new PostRecord
-            {
-                PostId = ReadString(row, "$id"),
-                AuthorId = ReadString(data, "authorId"),
-                AuthorName = ReadString(data, "authorName"),
-                Caption = ReadString(data, "caption"),
-                QuoteText = ReadNullableString(data, "quoteText"),
-                MediaFileId = ReadNullableString(data, "mediaFileId"),
-                MediaUrl = ReadNullableString(data, "mediaUrl"),
-                IsVideo = ReadBool(data, "isVideo"),
-                TopicTag = string.IsNullOrWhiteSpace(
-                    ReadString(data, "topicTag"))
-                        ? "All" : ReadString(data, "topicTag"),
-                CreatedAtUtc = createdAt
-            });
+            return;
         }
 
-        return result
-            .OrderByDescending(p => p.CreatedAtUtc)
-            .ToList();
-    }
-
-    
-private const string StorageBucketId = "6b2abfdd0010d63ad624";
-
-public async Task<string> UploadPostImageAsync(FileResult image)
-{
-    if (image == null)
-        throw new ArgumentException("Please select an image.");
-
-    var user = await GetCurrentUserAsync();
-
-    if (user == null)
-        throw new InvalidOperationException(
-            "Please sign in before uploading.");
-
-    await using var fileStream = await image.OpenReadAsync();
-
-    using var request = new HttpRequestMessage(
-        HttpMethod.Post,
-        $"{Endpoint}/storage/buckets/{StorageBucketId}/files");
-
-    request.Headers.Add("X-Appwrite-Project", ProjectId);
-    await AddSessionCookieAsync(request);
-
-    using var multipart = new MultipartFormDataContent();
-
-    multipart.Add(
-        new StringContent("unique()"),
-        "fileId");
-
-    multipart.Add(
-        new StringContent("read(\"users\")"),
-        "permissions[]");
-
-    multipart.Add(
-        new StringContent($"update(\"user:{user.Value.UserId}\")"),
-        "permissions[]");
-
-    multipart.Add(
-        new StringContent($"delete(\"user:{user.Value.UserId}\")"),
-        "permissions[]");
-
-    var fileContent = new StreamContent(fileStream);
-
-    fileContent.Headers.ContentType =
-        new MediaTypeHeaderValue(
-            string.IsNullOrWhiteSpace(image.ContentType)
-                ? "application/octet-stream"
-                : image.ContentType);
-
-    multipart.Add(
-        fileContent,
-        "file",
-        image.FileName);
-
-    request.Content = multipart;
-
-    using var response = await _http.SendAsync(request);
-
-    if (!response.IsSuccessStatusCode)
-        throw new InvalidOperationException(
-            await ReadErrorAsync(response));
-
-    using var document = JsonDocument.Parse(
-        await response.Content.ReadAsStringAsync());
-
-    return ReadString(document.RootElement, "$id");
-}
-
-public async Task<byte[]> GetPostImageBytesAsync(string fileId)
-{
-    if (string.IsNullOrWhiteSpace(fileId))
-        throw new ArgumentException("Image file ID is missing.");
-
-    using var request = new HttpRequestMessage(
-        HttpMethod.Get,
-        $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(fileId)}/view");
-
-    request.Headers.Add("X-Appwrite-Project", ProjectId);
-    await AddSessionCookieAsync(request);
-
-    using var response = await _http.SendAsync(request);
-
-    if (!response.IsSuccessStatusCode)
-        throw new InvalidOperationException(
-            await ReadErrorAsync(response));
-
-    return await response.Content.ReadAsByteArrayAsync();
-}
-
-private async Task AddSessionCookieAsync(
-    HttpRequestMessage request)
-{
-    string? session =
-        await SecureStorage.Default.GetAsync(SessionKey);
-
-    if (string.IsNullOrWhiteSpace(session))
-        throw new InvalidOperationException(
-            "Your session has expired. Please sign in again.");
-
-    string cookie =
-        $"a_session_{ProjectId}={session}";
-
-    string? legacy =
-        await SecureStorage.Default.GetAsync(
-            SessionKey + "_legacy");
-
-    if (!string.IsNullOrWhiteSpace(legacy))
-    {
-        cookie +=
-            $"; a_session_{ProjectId}_legacy={legacy}";
-    }
-
-    request.Headers.TryAddWithoutValidation(
-        "Cookie",
-        cookie);
-}
-
-    // ---------------- MESSAGES ---------------
-
-    public async Task SendMessageAsync(
-        string recipientId,
-        string messageText)
-    {
-        if (string.IsNullOrWhiteSpace(recipientId))
-            throw new ArgumentException(
-                "Recipient ID is required.");
-
-        if (string.IsNullOrWhiteSpace(messageText))
-            throw new ArgumentException(
-                "Write a message before sending.");
-
-        var user = await GetCurrentUserAsync();
-
-        if (user == null)
-            throw new InvalidOperationException(
-                "Please sign in before sending messages.");
-
-        if (recipientId == user.Value.UserId)
-            throw new InvalidOperationException(
-                "You cannot send a message to yourself.");
-
-        string senderId = user.Value.UserId;
-
-        using var response = await SendAsync(
-            HttpMethod.Post,
-            $"/tablesdb/{DatabaseId}/tables/messages/rows",
-            new
-            {
-                rowId = Guid.NewGuid().ToString("N"),
-                data = new
-                {
-                    senderId,
-                    recipientId,
-                    messageText = messageText.Trim(),
-                    createdAt = DateTime.UtcNow.ToString("O")
-                },
-                permissions = new[]
-                {
-                    $"read(\"user:{senderId}\")",
-                    $"read(\"user:{recipientId}\")",
-                    $"update(\"user:{senderId}\")",
-                    $"delete(\"user:{senderId}\")"
-                }
-            },
-            true);
-
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(
-                await ReadErrorAsync(response));
-    }
-
-    public async Task<List<MessageRecord>> GetRecentMessagesAsync(
-        int limit = 100)
-    {
-        var user = await GetCurrentUserAsync();
-
-        if (user == null)
-            throw new InvalidOperationException(
-                "Please sign in to view messages.");
-
-        int safeLimit = Math.Clamp(limit, 1, 100);
-
-        using var response = await SendAsync(
-            HttpMethod.Get,
-            $"/tablesdb/{DatabaseId}/tables/messages/rows?limit={safeLimit}",
-            null,
-            true);
-
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(
-                await ReadErrorAsync(response));
-
-        using var doc = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync());
-
-        var result = new List<MessageRecord>();
-
-        if (!doc.RootElement.TryGetProperty(
-                "rows", out var rows) ||
-            rows.ValueKind != JsonValueKind.Array)
-            return result;
-
-        foreach (var row in rows.EnumerateArray())
+        if (_appwrite == null)
         {
-            var data = row.TryGetProperty("data", out var rowData)
-                ? rowData : row;
+            await DisplayAlert(
+                "Connection error",
+                "Zenova could not connect to its publishing service.",
+                "OK");
 
-            result.Add(ParseMessage(row, data));
+            return;
         }
 
-        return result
-            .OrderBy(m => m.CreatedAtUtc)
-            .ToList();
-    }
-
-    public async Task<List<MessageRecord>> GetMessagesAsync(
-        string otherUserId,
-        int limit = 100)
-    {
-        if (string.IsNullOrWhiteSpace(otherUserId))
-            throw new ArgumentException(
-                "The other user's ID is required.");
-
-        var user = await GetCurrentUserAsync();
-
-        if (user == null)
-            throw new InvalidOperationException(
-                "Please sign in to view messages.");
-
-        var allMessages = await GetRecentMessagesAsync(limit);
-
-        return allMessages
-            .Where(m =>
-                (m.SenderId == user.Value.UserId &&
-                 m.RecipientId == otherUserId) ||
-                (m.SenderId == otherUserId &&
-                 m.RecipientId == user.Value.UserId))
-            .OrderBy(m => m.CreatedAtUtc)
-            .ToList();
-    }
-
-    private static MessageRecord ParseMessage(
-        JsonElement row,
-        JsonElement data)
-    {
-        string createdText = ReadString(data, "createdAt");
-
-        DateTime createdAt = DateTime.TryParse(
-            createdText,
-            null,
-            System.Globalization.DateTimeStyles.AdjustToUniversal |
-            System.Globalization.DateTimeStyles.AssumeUniversal,
-            out var parsed)
-                ? parsed.ToUniversalTime()
-                : DateTime.MinValue;
-
-        return new MessageRecord
-        {
-            MessageId = ReadString(row, "$id"),
-            SenderId = ReadString(data, "senderId"),
-            RecipientId = ReadString(data, "recipientId"),
-            MessageText = ReadString(data, "messageText"),
-            CreatedAtUtc = createdAt
-        };
-    }
-
-    // ---------------- SIGN OUT ----------------
-
-    public async Task SignOutAsync()
-    {
         try
         {
-            string? session =
-                await SecureStorage.Default.GetAsync(SessionKey);
+            _publishing = true;
 
-            if (!string.IsNullOrWhiteSpace(session))
-            {
-                using var response = await SendAsync(
-                    HttpMethod.Delete,
-                    "/account/sessions/current",
-                    null,
-                    true);
-            }
+            PublishButton.IsEnabled = false;
+            PublishButton.Text = "Publishing...";
+
+            await _appwrite.CreatePostWithImageAsync(
+                caption,
+                _selectedImage);
+
+            await DisplayAlert(
+                "Published!",
+                "Your photo has been successfully published.",
+                "OK");
+
+            await Navigation.PopToRootAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Publishing failed",
+                ex.Message,
+                "OK");
         }
         finally
         {
-            SecureStorage.Default.Remove(SessionKey);
-            SecureStorage.Default.Remove(SessionKey + "_legacy");
-            SecureStorage.Default.Remove("zenova_email");
+            _publishing = false;
 
-            SecureStorage.Default.Remove(
-                "zenova_email_verification_user_id");
-
-            SecureStorage.Default.Remove(
-                "zenova_phone_verification_user_id");
+            PublishButton.IsEnabled = true;
+            PublishButton.Text = "Publish";
         }
-    }
-
-    // ---------------- HTTP ----------------
-
-    private async Task<HttpResponseMessage> SendAsync(
-        HttpMethod method,
-        string path,
-        object? body,
-        bool includeSession)
-    {
-        using var request = new HttpRequestMessage(
-            method,
-            Endpoint + path);
-
-        request.Headers.Add(
-            "X-Appwrite-Project",
-            ProjectId);
-
-        request.Headers.Accept.Add(
-            new MediaTypeWithQualityHeaderValue(
-                "application/json"));
-
-        if (includeSession)
-        {
-            string? session =
-                await SecureStorage.Default.GetAsync(SessionKey);
-
-            if (string.IsNullOrWhiteSpace(session))
-                throw new InvalidOperationException(
-                    "You are not signed in. Please sign in again.");
-
-            string? legacySession =
-                await SecureStorage.Default.GetAsync(
-                    SessionKey + "_legacy");
-
-            string cookieHeader =
-                $"a_session_{ProjectId}={session}";
-
-            if (!string.IsNullOrWhiteSpace(legacySession))
-            {
-                cookieHeader +=
-                    $"; a_session_{ProjectId}_legacy={legacySession}";
-            }
-
-            request.Headers.TryAddWithoutValidation(
-                "Cookie",
-                cookieHeader);
-        }
-
-        if (body != null)
-        {
-            string json = JsonSerializer.Serialize(body);
-
-            request.Content = new StringContent(
-                json,
-                Encoding.UTF8,
-                "application/json");
-        }
-
-        return await _http.SendAsync(request);
-    }
-
-    // ---------------- JSON HELPERS ----------------
-
-    private static string ReadString(
-        JsonElement element,
-        string name)
-    {
-        return element.TryGetProperty(name, out var value) &&
-               value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? ""
-            : "";
-    }
-
-    private static string? ReadNullableString(
-        JsonElement element,
-        string name)
-    {
-        string value = ReadString(element, name);
-
-        return string.IsNullOrWhiteSpace(value)
-            ? null
-            : value;
-    }
-
-    private static bool ReadBool(
-        JsonElement element,
-        string name)
-    {
-        return element.TryGetProperty(name, out var value) &&
-               value.ValueKind == JsonValueKind.True;
-    }
-
-    private static async Task<string> ReadErrorAsync(
-        HttpResponseMessage response)
-    {
-        string body = await response.Content.ReadAsStringAsync();
-
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-
-            if (doc.RootElement.TryGetProperty(
-                "message", out var message))
-            {
-                return message.GetString()
-                    ?? "Appwrite request failed.";
-            }
-        }
-        catch
-        {
-        }
-
-        return $"Appwrite request failed ({(int)response.StatusCode}): {body}";
-    }
-
-    private static AuthResult Failure(string message)
-    {
-        return new AuthResult
-        {
-            Success = false,
-            Message = message
-        };
     }
 }
