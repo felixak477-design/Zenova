@@ -1,8 +1,12 @@
+using Microsoft.Maui.Storage;
+
 namespace Zenova.Core.Services;
 
 public interface IPhotoGalleryService
 {
     Task<IReadOnlyList<GalleryPhoto>> GetPhotosAsync();
+
+    Task<FileResult?> GetFileResultAsync(GalleryPhoto photo);
 }
 
 public class GalleryPhoto
