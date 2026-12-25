@@ -21,7 +21,6 @@ public partial class AuthPage : ContentPage
         InitializeComponent();
 
         _authService = authService;
-
         VerificationMethodPicker.SelectedIndex = 1;
 
         ShowSignInMode();
@@ -42,24 +41,19 @@ public partial class AuthPage : ContentPage
             Navigation.PopAsync();
     }
 
-    private void OnTogglePasswordClicked(
-        object sender, EventArgs e)
+    private void OnTogglePasswordClicked(object sender, EventArgs e)
     {
         _passwordVisible = !_passwordVisible;
         PasswordEntry.IsPassword = !_passwordVisible;
-
-        TogglePasswordButton.Text =
-            _passwordVisible ? "Hide" : "Show";
+        TogglePasswordButton.Text = _passwordVisible ? "Hide" : "Show";
     }
 
-    private void OnSignInTabClicked(
-        object sender, EventArgs e)
+    private void OnSignInTabClicked(object sender, EventArgs e)
     {
         ShowSignInMode();
     }
 
-    private void OnRegisterTabClicked(
-        object sender, EventArgs e)
+    private void OnRegisterTabClicked(object sender, EventArgs e)
     {
         ShowRegisterMode();
     }
@@ -108,8 +102,7 @@ public partial class AuthPage : ContentPage
         ErrorLabel.IsVisible = false;
     }
 
-    private async void OnSubmitClicked(
-        object sender, EventArgs e)
+    private async void OnSubmitClicked(object sender, EventArgs e)
     {
         if (_isBusy)
             return;
@@ -137,7 +130,7 @@ public partial class AuthPage : ContentPage
             await SignInAsync(email, password);
     }
 
-    // ---------------- REGISTRATION ----------------
+    // ================= REGISTRATION =================
 
     private async Task HandleRegistrationAsync(
         string email,
@@ -159,7 +152,8 @@ public partial class AuthPage : ContentPage
             !phone.StartsWith("+"))
         {
             ShowError(
-                "Enter your mobile number with country code, for example +254712345678.");
+                "Enter your mobile number with country code, " +
+                "for example +254712345678.");
             return;
         }
 
@@ -169,15 +163,11 @@ public partial class AuthPage : ContentPage
             return;
         }
 
-        if (VerificationMethodPicker.SelectedIndex == 0)
-        {
-            ShowError(
-                "Email code verification is not configured yet. " +
-                "Please select SMS verification for now.");
-            return;
-        }
+        int verificationMethod =
+            VerificationMethodPicker.SelectedIndex;
 
-        if (VerificationMethodPicker.SelectedIndex != 1)
+        if (verificationMethod != 0 &&
+            verificationMethod != 1)
         {
             ShowError("Choose a verification method.");
             return;
@@ -206,7 +196,8 @@ public partial class AuthPage : ContentPage
             fullName,
             institution,
             dateOfBirth,
-            phone);
+            phone,
+            verificationMethod);
     }
 
     private async Task RegisterAccountAsync(
@@ -215,7 +206,8 @@ public partial class AuthPage : ContentPage
         string fullName,
         string institution,
         DateTime dateOfBirth,
-        string phone)
+        string phone,
+        int verificationMethod)
     {
         await SetBusyAsync(true);
 
@@ -234,9 +226,16 @@ public partial class AuthPage : ContentPage
                 return;
             }
 
-            await CompletePhoneVerificationAsync(
-                phone,
-                password);
+            if (verificationMethod == 0)
+            {
+                await CompleteEmailVerificationAsync();
+            }
+            else
+            {
+                await CompletePhoneVerificationAsync(
+                    phone,
+                    password);
+            }
         }
         catch (Exception ex)
         {
@@ -248,7 +247,31 @@ public partial class AuthPage : ContentPage
         }
     }
 
-    // ---------------- SIGN IN ----------------
+    // ================= EMAIL VERIFICATION =================
+
+    private async Task CompleteEmailVerificationAsync()
+    {
+        var result =
+            await _authService.SendEmailVerificationAsync();
+
+        if (!result.Success)
+        {
+            ShowError(
+                "We could not send your email verification code: " +
+                result.Message);
+            return;
+        }
+
+        await DisplayAlert(
+            "Check your email",
+            "A six-digit verification code has been sent to your registered email address.",
+            "Continue");
+
+        await Navigation.PushAsync(
+            new EmailVerificationPage(_authService));
+    }
+
+    // ================= SIGN IN =================
 
     private async Task SignInAsync(
         string email,
@@ -312,7 +335,7 @@ public partial class AuthPage : ContentPage
         }
     }
 
-    // ---------------- PHONE VERIFICATION ----------------
+    // ================= SMS VERIFICATION =================
 
     private async Task CompletePhoneVerificationAsync(
         string phone,
@@ -344,7 +367,7 @@ public partial class AuthPage : ContentPage
                 password));
     }
 
-    // ---------------- ERROR HANDLING ----------------
+    // ================= ERROR HANDLING =================
 
     private void ShowError(string message)
     {
@@ -352,7 +375,7 @@ public partial class AuthPage : ContentPage
         ErrorLabel.IsVisible = true;
     }
 
-    // ---------------- BUSY STATE ----------------
+    // ================= BUSY STATE =================
 
     private Task SetBusyAsync(bool busy)
     {
