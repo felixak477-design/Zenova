@@ -139,7 +139,7 @@ public partial class HomePage : ContentPage
         await CloseCreateMenuAsync();
     }
 
-    // CREATE POST - OPEN ZENOVA GALLERY
+    // CREATE POST - OPEN GALLERY
     private async void OnCreatePostClicked(
         object? sender,
         EventArgs e)
@@ -153,10 +153,8 @@ public partial class HomePage : ContentPage
                 {
                     _selectedPostImage = file;
 
-                    await DisplayAlert(
-                        "Photo selected",
-                        "Your photo is ready. Next we'll add the caption and upload it.",
-                        "Continue");
+                    await Navigation.PushAsync(
+                        new PostComposerPage(_selectedPostImage));
                 }));
         }
         catch (Exception ex)
