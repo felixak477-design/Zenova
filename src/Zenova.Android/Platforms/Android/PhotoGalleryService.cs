@@ -1,127 +1,151 @@
-
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Storage;
+using Android.Content;
+using Android.Provider;
+using Android.Database;
+using Android.Graphics;
 using Zenova.Core.Services;
+using Microsoft.Maui.Storage;
 
-namespace Zenova.Core.Pages;
+namespace Zenova.Android;
 
-public partial class PhotoGalleryPage : ContentPage
+public class PhotoGalleryService : IPhotoGalleryService
 {
-    private readonly IPhotoGalleryService? _galleryService;
-    private readonly Func<FileResult, Task>? _onPhotoSelected;
-
-    private bool _loading;
-    private bool _selecting;
-
-    public PhotoGalleryPage(
-        Func<FileResult, Task>? onPhotoSelected = null)
+    public async Task<IReadOnlyList<GalleryPhoto>> GetPhotosAsync()
     {
-        InitializeComponent();
-
-        _onPhotoSelected = onPhotoSelected;
-
-        _galleryService = Application.Current?
-            .Handler?.MauiContext?.Services
-            .GetService<IPhotoGalleryService>();
-
-        Loaded += async (_, _) => await LoadPhotosAsync();
-    }
-
-    private async Task LoadPhotosAsync()
-    {
-        if (_loading)
-            return;
-
-        _loading = true;
-
-        try
+        return await Task.Run(() =>
         {
-            var permission =
-                await Permissions.RequestAsync<Permissions.Photos>();
+            var photos = new List<GalleryPhoto>();
+            var context = global::Android.App.Application.Context;
+            var collection = MediaStore.Images.Media.ExternalContentUri;
 
-            if (permission != PermissionStatus.Granted)
+            string[] projection =
             {
-                await DisplayAlert(
-                    "Permission required",
-                    "Allow Zenova to access photos in your phone settings.",
-                    "OK");
+                MediaStore.Images.Media.InterfaceConsts.Id,
+                MediaStore.Images.Media.InterfaceConsts.DisplayName,
+                MediaStore.Images.Media.InterfaceConsts.DateAdded
+            };
 
-                return;
+            string sortOrder =
+                MediaStore.Images.Media.InterfaceConsts.DateAdded + " DESC";
+
+            using ICursor? cursor = context.ContentResolver?.Query(
+                collection, projection, null, null, sortOrder);
+
+            if (cursor == null)
+                return photos;
+
+            int idColumn = cursor.GetColumnIndexOrThrow(
+                MediaStore.Images.Media.InterfaceConsts.Id);
+
+            int nameColumn = cursor.GetColumnIndexOrThrow(
+                MediaStore.Images.Media.InterfaceConsts.DisplayName);
+
+            int dateColumn = cursor.GetColumnIndexOrThrow(
+                MediaStore.Images.Media.InterfaceConsts.DateAdded);
+
+            while (cursor.MoveToNext() && photos.Count < 100)
+            {
+                long id = cursor.GetLong(idColumn);
+                string name = cursor.GetString(nameColumn) ?? "Photo";
+                long timestamp = cursor.GetLong(dateColumn);
+
+                var photoUri = ContentUris.WithAppendedId(collection, id);
+
+                string thumbnailPath = System.IO.Path.Combine(
+                    FileSystem.CacheDirectory,
+                    $"zenova_thumb_{id}.jpg");
+
+                if (!File.Exists(thumbnailPath))
+                {
+                    using var firstStream =
+                        context.ContentResolver?.OpenInputStream(photoUri);
+
+                    if (firstStream == null)
+                        continue;
+
+                    var bounds = new BitmapFactory.Options
+                    {
+                        InJustDecodeBounds = true
+                    };
+
+                    BitmapFactory.DecodeStream(firstStream, null, bounds);
+
+                    int sampleSize = 1;
+
+                    while (bounds.OutWidth / sampleSize > 300 ||
+                           bounds.OutHeight / sampleSize > 300)
+                    {
+                        sampleSize *= 2;
+                    }
+
+                    using var secondStream =
+                        context.ContentResolver?.OpenInputStream(photoUri);
+
+                    if (secondStream == null)
+                        continue;
+
+                    var options = new BitmapFactory.Options
+                    {
+                        InSampleSize = sampleSize
+                    };
+
+                    using var bitmap = BitmapFactory.DecodeStream(
+                        secondStream, null, options);
+
+                    if (bitmap == null)
+                        continue;
+
+                    using var output = File.Create(thumbnailPath);
+
+                    bitmap.Compress(
+                        Bitmap.CompressFormat.Jpeg,
+                        75,
+                        output);
+                }
+
+                photos.Add(new GalleryPhoto
+                {
+                    Id = photoUri.ToString(),
+                    Name = name,
+                    DateAdded = DateTimeOffset
+                        .FromUnixTimeSeconds(timestamp).LocalDateTime,
+                    Thumbnail = ImageSource.FromFile(thumbnailPath)
+                });
             }
 
-            if (_galleryService == null)
-                throw new InvalidOperationException(
-                    "Photo gallery service is unavailable.");
-
-            var photos = await _galleryService.GetPhotosAsync();
-
-            PhotosCollection.ItemsSource = photos;
-            PhotoCountLabel.Text = $"{photos.Count} photos";
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert(
-                "Gallery error",
-                ex.Message,
-                "OK");
-        }
-        finally
-        {
-            _loading = false;
-        }
+            return photos;
+        });
     }
 
-    private async void OnPhotoSelected(
-        object sender,
-        SelectionChangedEventArgs e)
+    public async Task<FileResult?> GetFileResultAsync(GalleryPhoto photo)
     {
-        if (_selecting)
-            return;
+        if (string.IsNullOrWhiteSpace(photo.Id))
+            return null;
 
-        if (e.CurrentSelection.FirstOrDefault()
-            is not GalleryPhoto photo)
-            return;
+        var context = global::Android.App.Application.Context;
+        var uri = global::Android.Net.Uri.Parse(photo.Id);
 
-        _selecting = true;
-        PhotosCollection.SelectedItem = null;
+        using var input =
+            context.ContentResolver?.OpenInputStream(uri);
 
-        try
+        if (input == null)
+            throw new InvalidOperationException(
+                "Unable to open the selected photo.");
+
+        string extension = System.IO.Path.GetExtension(photo.Name);
+
+        if (string.IsNullOrWhiteSpace(extension))
+            extension = ".jpg";
+
+        string fileName = $"zenova_{Guid.NewGuid():N}{extension}";
+
+        string destination = System.IO.Path.Combine(
+            FileSystem.CacheDirectory, fileName);
+
+        await using (var output = File.Create(destination))
         {
-            if (_galleryService == null)
-                throw new InvalidOperationException(
-                    "Gallery service is unavailable.");
-
-            var file =
-                await _galleryService.GetFileResultAsync(photo);
-
-            if (file == null)
-                return;
-
-            var callback = _onPhotoSelected;
-
-            await Navigation.PopAsync();
-
-            if (callback != null)
-                await callback(file);
+            await input.CopyToAsync(output);
         }
-        catch (Exception ex)
-        {
-            await DisplayAlert(
-                "Photo error",
-                ex.Message,
-                "OK");
-        }
-        finally
-        {
-            _selecting = false;
-        }
-    }
 
-    private async void OnBackClicked(
-        object sender,
-        EventArgs e)
-    {
-        await Navigation.PopAsync();
+        return new FileResult(destination);
     }
 }
