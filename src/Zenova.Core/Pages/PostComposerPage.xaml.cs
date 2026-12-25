@@ -1,10 +1,13 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Storage;
+using Zenova.Core.Services;
 
 namespace Zenova.Core.Pages;
 
 public partial class PostComposerPage : ContentPage
 {
     private readonly FileResult _selectedImage;
+    private readonly AppwriteClientService? _appwrite;
     private bool _publishing;
 
     public PostComposerPage(FileResult selectedImage)
@@ -13,14 +16,21 @@ public partial class PostComposerPage : ContentPage
 
         _selectedImage = selectedImage;
 
-        PhotoPreview.Source = ImageSource.FromFile(
-            selectedImage.FullPath);
+        _appwrite = Application.Current?
+            .Handler?.MauiContext?.Services
+            .GetService<AppwriteClientService>();
+
+        PhotoPreview.Source =
+            ImageSource.FromFile(selectedImage.FullPath);
     }
 
     private async void OnCancelClicked(
         object? sender,
         EventArgs e)
     {
+        if (_publishing)
+            return;
+
         bool confirm = await DisplayAlert(
             "Discard post?",
             "Your selected photo and caption will be discarded.",
@@ -38,7 +48,8 @@ public partial class PostComposerPage : ContentPage
         if (_publishing)
             return;
 
-        string caption = CaptionEditor.Text?.Trim() ?? "";
+        string caption =
+            CaptionEditor.Text?.Trim() ?? "";
 
         if (string.IsNullOrWhiteSpace(caption))
         {
@@ -46,12 +57,51 @@ public partial class PostComposerPage : ContentPage
                 "Caption required",
                 "Please write something before publishing.",
                 "OK");
+
             return;
         }
 
-        await DisplayAlert(
-            "Almost ready",
-            "Your photo and caption are ready. The Appwrite upload connection is the next step.",
-            "OK");
+        if (_appwrite == null)
+        {
+            await DisplayAlert(
+                "Connection error",
+                "Zenova could not connect to its publishing service.",
+                "OK");
+
+            return;
+        }
+
+        try
+        {
+            _publishing = true;
+
+            PublishButton.IsEnabled = false;
+            PublishButton.Text = "Publishing...";
+
+            await _appwrite.CreatePostWithImageAsync(
+                caption,
+                _selectedImage);
+
+            await DisplayAlert(
+                "Published!",
+                "Your photo and caption have been published successfully.",
+                "OK");
+
+            await Navigation.PopToRootAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Publishing failed",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            _publishing = false;
+
+            PublishButton.IsEnabled = true;
+            PublishButton.Text = "Publish Post";
+        }
     }
 }
