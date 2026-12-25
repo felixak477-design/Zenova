@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Storage;
 using Zenova.Core.Services;
@@ -37,7 +38,7 @@ public partial class HomePage : ContentPage
         Loaded += async (_, _) => await LoadPostsAsync();
     }
 
-    // LOAD HOMEPAGE POSTS
+    // LOAD POSTS AND THEIR IMAGES
     private async Task LoadPostsAsync()
     {
         if (_appwrite == null)
@@ -53,29 +54,55 @@ public partial class HomePage : ContentPage
         {
             var posts = await _appwrite.GetPostsAsync();
 
-            MainThread.BeginInvokeOnMainThread(() =>
+            var loadedPosts = new List<FeedPostItem>();
+
+            foreach (var item in posts)
+            {
+                ImageSource? postImage = null;
+
+                if (!string.IsNullOrWhiteSpace(item.MediaFileId))
+                {
+                    try
+                    {
+                        byte[] imageBytes =
+                            await _appwrite.GetPostImageBytesAsync(
+                                item.MediaFileId);
+
+                        postImage = ImageSource.FromStream(
+                            () => new MemoryStream(imageBytes));
+                    }
+                    catch
+                    {
+                        // Keep the post visible if its image fails.
+                    }
+                }
+
+                loadedPosts.Add(new FeedPostItem
+                {
+                    PostId = item.PostId,
+                    AuthorId = item.AuthorId,
+                    AuthorHandle = "@" +
+                        item.AuthorName.Replace(" ", ""),
+                    AuthorInitials = GetInitials(item.AuthorName),
+                    MetaText = item.CreatedAtUtc.ToLocalTime()
+                        .ToString("dd MMM • HH:mm"),
+                    BodyText = item.Caption,
+                    QuoteText = item.QuoteText ?? "",
+                    IsQuote = !string.IsNullOrWhiteSpace(
+                        item.QuoteText),
+                    ImageUrl = item.MediaUrl,
+                    MediaFileId = item.MediaFileId,
+                    PostImage = postImage,
+                    TopicTag = item.TopicTag
+                });
+            }
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
                 FilteredPosts.Clear();
 
-                foreach (var item in posts)
-                {
-                    FilteredPosts.Add(new FeedPostItem
-                    {
-                        PostId = item.PostId,
-                        AuthorId = item.AuthorId,
-                        AuthorHandle = "@" +
-                            item.AuthorName.Replace(" ", ""),
-                        AuthorInitials = GetInitials(item.AuthorName),
-                        MetaText = item.CreatedAtUtc.ToLocalTime()
-                            .ToString("dd MMM • HH:mm"),
-                        BodyText = item.Caption,
-                        QuoteText = item.QuoteText ?? "",
-                        IsQuote = !string.IsNullOrWhiteSpace(
-                            item.QuoteText),
-                        ImageUrl = item.MediaUrl,
-                        TopicTag = item.TopicTag
-                    });
-                }
+                foreach (var post in loadedPosts)
+                    FilteredPosts.Add(post);
 
                 _currentVisiblePost =
                     FilteredPosts.FirstOrDefault();
@@ -88,6 +115,12 @@ public partial class HomePage : ContentPage
                 ex.Message,
                 "OK");
         }
+    }
+
+    // REFRESH AFTER PUBLISHING
+    public async Task RefreshPostsAsync()
+    {
+        await LoadPostsAsync();
     }
 
     private static string GetInitials(string name)
@@ -139,7 +172,7 @@ public partial class HomePage : ContentPage
         await CloseCreateMenuAsync();
     }
 
-    // CREATE POST - OPEN GALLERY
+    // OPEN PHOTO GALLERY
     private async void OnCreatePostClicked(
         object? sender,
         EventArgs e)
@@ -374,7 +407,11 @@ public class FeedPostItem : INotifyPropertyChanged
     public string MetaText { get; set; } = "";
     public string BodyText { get; set; } = "";
     public string QuoteText { get; set; } = "";
+
     public string? ImageUrl { get; set; }
+    public string? MediaFileId { get; set; }
+    public ImageSource? PostImage { get; set; }
+
     public string TopicTag { get; set; } = "All";
 
     public bool IsQuote { get; set; }
@@ -383,7 +420,7 @@ public class FeedPostItem : INotifyPropertyChanged
         !string.IsNullOrWhiteSpace(BodyText);
 
     public bool HasImage =>
-        !string.IsNullOrWhiteSpace(ImageUrl);
+        PostImage != null;
 
     public bool IsLiked
     {
