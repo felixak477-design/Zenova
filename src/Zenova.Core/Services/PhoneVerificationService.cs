@@ -20,7 +20,7 @@ public sealed partial class AppwriteClientService
             // user's email address.
             using var response = await SendAsync(
                 HttpMethod.Post,
-                "/account/verification/email",
+                "/account/verifications/email/otp",
                 null,
                 true);
 
