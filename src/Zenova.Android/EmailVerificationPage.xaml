@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Zenova.Android.EmailVerificationPage"
+    BackgroundColor="#0F0C29"
+    Shell.NavBarIsVisible="False">
+
+    <Grid Padding="24">
+
+        <VerticalStackLayout
+            VerticalOptions="Center"
+            Spacing="18">
+
+            <Border
+                WidthRequest="76"
+                HeightRequest="76"
+                Stroke="#A78BFA"
+                StrokeThickness="2"
+                BackgroundColor="#211B50"
+                StrokeShape="RoundRectangle 23"
+                HorizontalOptions="Center">
+
+                <Label
+                    Text="Z"
+                    FontSize="43"
+                    FontAttributes="Bold"
+                    TextColor="#D8C8FF"
+                    HorizontalTextAlignment="Center"
+                    VerticalTextAlignment="Center"/>
+            </Border>
+
+            <Label
+                Text="Verify your email"
+                FontSize="27"
+                FontAttributes="Bold"
+                TextColor="White"
+                HorizontalTextAlignment="Center"/>
+
+            <Label
+                Text="Enter the six-digit verification code sent to your email address."
+                FontSize="14"
+                TextColor="#B9B2D8"
+                HorizontalTextAlignment="Center"/>
+
+            <Border
+                BackgroundColor="#1B1740"
+                Stroke="#51438D"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 14"
+                Padding="14,4"
+                HeightRequest="62">
+
+                <Entry
+                    x:Name="CodeEntry"
+                    Placeholder="000000"
+                    Keyboard="Numeric"
+                    MaxLength="6"
+                    FontSize="25"
+                    CharacterSpacing="10"
+                    HorizontalTextAlignment="Center"
+                    TextColor="White"
+                    PlaceholderColor="#8982A9"
+                    BackgroundColor="Transparent"
+                    VerticalOptions="Center"/>
+            </Border>
+
+            <Label
+                x:Name="ErrorLabel"
+                Text=""
+                FontSize="12"
+                TextColor="#FF8B9A"
+                HorizontalTextAlignment="Center"
+                IsVisible="False"/>
+
+            <Button
+                x:Name="VerifyButton"
+                Text="Verify and Continue"
+                BackgroundColor="#8B6BDB"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="13"
+                HeightRequest="52"
+                Clicked="OnVerifyClicked"/>
+
+            <Button
+                x:Name="ResendButton"
+                Text="Didn't receive the code? Resend"
+                BackgroundColor="Transparent"
+                TextColor="#C4A7FF"
+                FontSize="13"
+                Clicked="OnResendClicked"/>
+
+            <Label
+                Text="Your account stays protected until your email is verified."
+                FontSize="11"
+                TextColor="#8982A9"
+                HorizontalTextAlignment="Center"/>
+
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>
