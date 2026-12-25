@@ -145,6 +145,41 @@ public sealed partial class AppwriteClientService
     {
         try
         {
+            // Close an existing session before creating another.
+            string? existingSession =
+                await SecureStorage.Default.GetAsync(SessionKey);
+
+            if (!string.IsNullOrWhiteSpace(existingSession))
+            {
+                using var closeSession = await SendAsync(
+                    HttpMethod.Delete,
+                    "/account/sessions/current",
+                    null,
+                    true);
+
+                if (!closeSession.IsSuccessStatusCode &&
+                    closeSession.StatusCode !=
+                        System.Net.HttpStatusCode.Unauthorized)
+                {
+                    return Failure(
+                        "Could not close the previous session. " +
+                        await ReadErrorAsync(closeSession));
+                }
+            }
+
+            // Clear old local session credentials.
+            SecureStorage.Default.Remove(SessionKey);
+            SecureStorage.Default.Remove(SessionKey + "_legacy");
+            SecureStorage.Default.Remove("zenova_email");
+
+            // Clear old verification request IDs.
+            SecureStorage.Default.Remove(
+                "zenova_email_verification_user_id");
+
+            SecureStorage.Default.Remove(
+                "zenova_phone_verification_user_id");
+
+            // Create the new Appwrite session.
             using var response = await SendAsync(
                 HttpMethod.Post,
                 "/account/sessions/email",
@@ -169,7 +204,8 @@ public sealed partial class AppwriteClientService
                 string value = cookie.Split(';')[0].Trim();
 
                 string sessionName = $"a_session_{ProjectId}=";
-                string legacyName = $"a_session_{ProjectId}_legacy=";
+                string legacyName =
+                    $"a_session_{ProjectId}_legacy=";
 
                 if (value.StartsWith(
                     sessionName, StringComparison.Ordinal))
@@ -579,17 +615,29 @@ public sealed partial class AppwriteClientService
     {
         try
         {
-            using var response = await SendAsync(
-                HttpMethod.Delete,
-                "/account/sessions/current",
-                null,
-                true);
+            string? session =
+                await SecureStorage.Default.GetAsync(SessionKey);
+
+            if (!string.IsNullOrWhiteSpace(session))
+            {
+                using var response = await SendAsync(
+                    HttpMethod.Delete,
+                    "/account/sessions/current",
+                    null,
+                    true);
+            }
         }
         finally
         {
             SecureStorage.Default.Remove(SessionKey);
             SecureStorage.Default.Remove(SessionKey + "_legacy");
             SecureStorage.Default.Remove("zenova_email");
+
+            SecureStorage.Default.Remove(
+                "zenova_email_verification_user_id");
+
+            SecureStorage.Default.Remove(
+                "zenova_phone_verification_user_id");
         }
     }
 
