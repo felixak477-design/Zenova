@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\zenova-icon.png" />
+    <MauiIcon Include="Resources\AppIcon\file_00000000b298920ea16dbffb03451e6b.png" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.*" />
   </ItemGroup>
 
