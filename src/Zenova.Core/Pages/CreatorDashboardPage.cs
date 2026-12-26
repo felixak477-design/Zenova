@@ -52,7 +52,7 @@ public sealed class CreatorDashboardPage : ContentPage
     {
         var button = new Button
         {
-            Text = title + "\n" + subtitle, FontSize = 15, HorizontalTextAlignment = TextAlignment.Start,
+            Text = title + "\n" + subtitle, FontSize = 15,
             BackgroundColor = Color.FromArgb("#211A3A"), TextColor = Colors.White,
             CornerRadius = 14, Padding = new Thickness(16, 12), HeightRequest = 68
         };
