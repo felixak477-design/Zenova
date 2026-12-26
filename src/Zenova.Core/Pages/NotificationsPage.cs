@@ -59,6 +59,9 @@ public sealed class NotificationsPage : ContentPage
             }
         };
 
+        Grid.SetColumn(back, 0);
+        Grid.SetColumn(heading, 1);
+
         Content = new Grid
         {
             RowDefinitions = new RowDefinitionCollection
