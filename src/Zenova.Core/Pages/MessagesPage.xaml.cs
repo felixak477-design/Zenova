@@ -66,7 +66,7 @@ public partial class MessagesPage : ContentPage
                     return new ConversationItem
                     {
                         UserId = peerId,
-                        Name = "Zenova user",
+                        Name = $"User {peerId.Substring(0, Math.Min(8, peerId.Length))}",
                         Initials = "Z",
                         LastMessage = latest.MessageText,
                         Time = FormatTime(latest.CreatedAtUtc)
@@ -247,7 +247,7 @@ public partial class MessagesPage : ContentPage
             conversation = new ConversationItem
             {
                 UserId = recipientId,
-                Name = "Zenova user",
+                Name = $"User {recipientId.Substring(0, Math.Min(8, recipientId.Length))}",
                 Initials = "Z",
                 LastMessage = "Start a conversation"
             };
