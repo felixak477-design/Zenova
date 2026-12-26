@@ -392,6 +392,7 @@ public partial class AuthPage : ContentPage
 
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
+            LoadingOverlay.IsVisible = busy;
             SubmitButton.IsEnabled = !busy;
             SignInTabButton.IsEnabled = !busy;
             RegisterTabButton.IsEnabled = !busy;
