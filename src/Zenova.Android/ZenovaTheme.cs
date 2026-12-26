@@ -73,7 +73,7 @@ internal static class ZenovaTheme
                 picker.TextColor = light ? LightText : Colors.White;
         }
 
-        foreach (var child in element.GetVisualTreeElements(100))
+        foreach (var child in element.GetVisualTreeElements(1))
             ApplyElement(child, light);
     }
 
