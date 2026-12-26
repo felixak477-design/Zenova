@@ -615,6 +615,200 @@ public sealed partial class AppwriteClientService
         return await response.Content.ReadAsByteArrayAsync();
     }
 
+
+    // ---------------- MEMBER PROFILE ----------------
+
+    public sealed class MemberProfile
+    {
+        public string UserId { get; init; } = "";
+        public string DisplayName { get; init; } = "";
+        public string InstitutionLevel { get; init; } = "";
+        public string AvatarFileId { get; init; } = "";
+        public string CoverFileId { get; init; } = "";
+        public string DateOfBirth { get; init; } = "";
+    }
+
+    public async Task<MemberProfile?> GetMyProfileAsync()
+    {
+        var user = await GetCurrentUserAsync();
+        if (user == null) return null;
+
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/profiles/rows/{Uri.EscapeDataString(user.Value.UserId)}",
+            null,
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(response));
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = doc.RootElement;
+        var data = root.TryGetProperty("data", out var rowData) ? rowData : root;
+
+        return new MemberProfile
+        {
+            UserId = user.Value.UserId,
+            DisplayName = ReadString(data, "displayName"),
+            InstitutionLevel = ReadString(data, "institutionLevel"),
+            AvatarFileId = ReadString(data, "avatarFileId"),
+            CoverFileId = ReadString(data, "coverFileId"),
+            DateOfBirth = ReadString(data, "dateOfBirth")
+        };
+    }
+
+    public async Task<byte[]> GetProfileImageBytesAsync(string fileId)
+    {
+        if (string.IsNullOrWhiteSpace(fileId))
+            throw new ArgumentException("Image file ID is missing.");
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(fileId)}/view");
+
+        request.Headers.Add("X-Appwrite-Project", ProjectId);
+        await AddSessionCookieAsync(request);
+
+        using var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(response));
+
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
+    public async Task<string> UploadProfileImageAsync(FileResult image)
+    {
+        if (image == null) throw new ArgumentException("Choose an image first.");
+        var user = await GetCurrentUserAsync();
+        if (user == null) throw new InvalidOperationException("Please sign in again.");
+
+        await using var stream = await image.OpenReadAsync();
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{Endpoint}/storage/buckets/{StorageBucketId}/files");
+
+        request.Headers.Add("X-Appwrite-Project", ProjectId);
+        await AddSessionCookieAsync(request);
+
+        using var multipart = new MultipartFormDataContent();
+        multipart.Add(new StringContent("unique()"), "fileId");
+        multipart.Add(new StringContent("read(\"users\")"), "permissions[]");
+        multipart.Add(new StringContent($"update(\"user:{user.Value.UserId}\")"), "permissions[]");
+        multipart.Add(new StringContent($"delete(\"user:{user.Value.UserId}\")"), "permissions[]");
+
+        var fileContent = new StreamContent(stream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(
+            string.IsNullOrWhiteSpace(image.ContentType) ? "application/octet-stream" : image.ContentType);
+        multipart.Add(fileContent, "file", image.FileName);
+        request.Content = multipart;
+
+        using var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(response));
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return ReadString(doc.RootElement, "$id");
+    }
+
+    public async Task SaveProfileAsync(
+        string displayName,
+        string? avatarFileId = null,
+        string? coverFileId = null)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user == null) throw new InvalidOperationException("Please sign in again.");
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new ArgumentException("Your name cannot be empty.");
+
+        using var accountResponse = await SendAsync(
+            HttpMethod.Patch,
+            "/account/name",
+            new { name = displayName.Trim() },
+            true);
+
+        if (!accountResponse.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(accountResponse));
+
+        var data = new Dictionary<string, object?>
+        {
+            ["displayName"] = displayName.Trim()
+        };
+        if (!string.IsNullOrWhiteSpace(avatarFileId))
+        {
+            data["avatarFileId"] = avatarFileId;
+            data["avatarUrl"] = $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(avatarFileId)}/view?project={ProjectId}";
+        }
+        if (!string.IsNullOrWhiteSpace(coverFileId))
+        {
+            data["coverFileId"] = coverFileId;
+            data["coverUrl"] = $"{Endpoint}/storage/buckets/{StorageBucketId}/files/{Uri.EscapeDataString(coverFileId)}/view?project={ProjectId}";
+        }
+
+        using var profileResponse = await SendAsync(
+            HttpMethod.Patch,
+            $"/tablesdb/{DatabaseId}/tables/profiles/rows/{Uri.EscapeDataString(user.Value.UserId)}",
+            new { data },
+            true);
+
+        if (!profileResponse.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(profileResponse));
+
+        // Keep the minimal public directory name in sync. It contains no phone or email.
+        try
+        {
+            using var directoryResponse = await SendAsync(
+                HttpMethod.Patch,
+                $"/tablesdb/{DatabaseId}/tables/user_directory/rows/{Uri.EscapeDataString(user.Value.UserId)}",
+                new { data = new { displayName = displayName.Trim() } },
+                true);
+        }
+        catch { }
+    }
+
+    public async Task<string> StartPhoneChangeVerificationAsync(string newPhone, string currentPassword)
+    {
+        if (string.IsNullOrWhiteSpace(newPhone) || !newPhone.StartsWith("+"))
+            throw new ArgumentException("Enter the new number in international format, for example +2547XXXXXXXX.");
+        if (string.IsNullOrWhiteSpace(currentPassword))
+            throw new ArgumentException("Enter your current password to confirm this change.");
+
+        using var update = await SendAsync(
+            HttpMethod.Patch,
+            "/account/phone",
+            new { phone = newPhone.Trim(), password = currentPassword },
+            true);
+
+        if (!update.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(update));
+
+        using var token = await SendAsync(
+            HttpMethod.Post,
+            "/account/verification/phone",
+            new { },
+            true);
+
+        if (!token.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(token));
+
+        using var doc = JsonDocument.Parse(await token.Content.ReadAsStringAsync());
+        return ReadString(doc.RootElement, "userId");
+    }
+
+    public async Task ConfirmPhoneChangeVerificationAsync(string userId, string otp)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(otp))
+            throw new ArgumentException("Enter the verification code sent to your new number.");
+
+        using var response = await SendAsync(
+            HttpMethod.Put,
+            "/account/verification/phone",
+            new { userId, secret = otp.Trim() },
+            true);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await ReadErrorAsync(response));
+    }
+
     // ---------------- SESSION COOKIE ----------------
 
     private async Task AddSessionCookieAsync(
