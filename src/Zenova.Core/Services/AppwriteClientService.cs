@@ -107,7 +107,7 @@ public sealed partial class AppwriteClientService
                     },
                     permissions = new[]
                     {
-                        $"read(\"user:{userId}\")",
+                        $"read(\"users\")",
                         $"update(\"user:{userId}\")",
                         $"delete(\"user:{userId}\")"
                     }
@@ -766,7 +766,7 @@ public sealed partial class AppwriteClientService
                     },
                     permissions = new[]
                     {
-                        $"read(\"user:{user.Value.UserId}\")",
+                        $"read(\"users\")",
                         $"update(\"user:{user.Value.UserId}\")",
                         $"delete(\"user:{user.Value.UserId}\")"
                     }
