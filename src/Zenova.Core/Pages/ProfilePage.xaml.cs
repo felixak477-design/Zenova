@@ -145,6 +145,9 @@ public partial class ProfilePage : ContentPage
         catch (Exception ex) { await DisplayAlert("Phone verification failed", ex.Message, "OK"); }
     }
 
+    private async void OnMyContentClicked(object? sender, EventArgs e)
+        => await Navigation.PushAsync(new MyContentPage());
+
     private async void OnSettingsClicked(object? sender, EventArgs e)
         => await Navigation.PushAsync(new SettingsPage());
 
