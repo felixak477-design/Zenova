@@ -388,7 +388,7 @@
                             Clicked="OnReelsClicked"/>
 
                     <Button Grid.Column="4"
-                            Text="◉"
+                            Text="☰"
                             FontSize="23"
                             BackgroundColor="Transparent"
                             TextColor="#D7CDEB"
