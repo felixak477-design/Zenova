@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Zenova.Android.StartupPage"
+    BackgroundColor="#0F0C29"
+    NavigationPage.HasNavigationBar="False">
+
+    <Grid Padding="28">
+        <Ellipse
+            WidthRequest="280"
+            HeightRequest="280"
+            Fill="#553B78"
+            Opacity="0.18"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"/>
+
+        <VerticalStackLayout
+            VerticalOptions="Center"
+            HorizontalOptions="Center"
+            Spacing="22">
+
+            <Border
+                WidthRequest="90"
+                HeightRequest="90"
+                Stroke="#A78BFA"
+                StrokeThickness="2"
+                BackgroundColor="#211B50"
+                StrokeShape="RoundRectangle 26"
+                HorizontalOptions="Center">
+
+                <Label
+                    Text="Z"
+                    FontSize="55"
+                    FontAttributes="Bold"
+                    TextColor="#D8C8FF"
+                    HorizontalTextAlignment="Center"
+                    VerticalTextAlignment="Center"/>
+            </Border>
+
+            <Label
+                Text="zenova"
+                FontSize="32"
+                FontAttributes="Bold"
+                TextColor="White"
+                HorizontalTextAlignment="Center"/>
+
+            <HorizontalStackLayout
+                x:Name="WaveBars"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Spacing="7"
+                HeightRequest="55">
+
+                <BoxView x:Name="Wave1" WidthRequest="6"
+                         HeightRequest="18" CornerRadius="4"
+                         Color="#A78BFA"/>
+
+                <BoxView x:Name="Wave2" WidthRequest="6"
+                         HeightRequest="30" CornerRadius="4"
+                         Color="#B69AFF"/>
+
+                <BoxView x:Name="Wave3" WidthRequest="6"
+                         HeightRequest="42" CornerRadius="4"
+                         Color="#D8C8FF"/>
+
+                <BoxView x:Name="Wave4" WidthRequest="6"
+                         HeightRequest="30" CornerRadius="4"
+                         Color="#B69AFF"/>
+
+                <BoxView x:Name="Wave5" WidthRequest="6"
+                         HeightRequest="18" CornerRadius="4"
+                         Color="#A78BFA"/>
+            </HorizontalStackLayout>
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Preparing your space..."
+                FontSize="13"
+                TextColor="#C4B5FD"
+                HorizontalTextAlignment="Center"/>
+
+            <Label
+                Text="Your people. Your space."
+                FontSize="12"
+                TextColor="#8982A9"
+                HorizontalTextAlignment="Center"/>
+
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>
