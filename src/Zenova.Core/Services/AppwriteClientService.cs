@@ -760,7 +760,10 @@ public sealed partial class AppwriteClientService
                 new
                 {
                     rowId = user.Value.UserId,
-                    data,
+                    data = new Dictionary<string, object?>(data)
+                    {
+                        ["createdAt"] = DateTime.UtcNow.ToString("O")
+                    },
                     permissions = new[]
                     {
                         $"read(\"user:{user.Value.UserId}\")",
