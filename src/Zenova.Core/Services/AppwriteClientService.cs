@@ -867,6 +867,114 @@ public sealed partial class AppwriteClientService
             cookie);
     }
 
+    // ---------------- MEMBER DISCOVERY AND FOLLOWS ----------------
+
+    public sealed class PublicMember
+    {
+        public string UserId { get; init; } = "";
+        public string DisplayName { get; init; } = "";
+        public string InstitutionLevel { get; init; } = "";
+        public string AvatarFileId { get; init; } = "";
+        public string CoverFileId { get; init; } = "";
+    }
+
+    public sealed class FollowStatus
+    {
+        public bool YouFollow { get; init; }
+        public bool TheyFollow { get; init; }
+        public string Label => YouFollow && TheyFollow ? "Friends"
+            : YouFollow ? "Following"
+            : TheyFollow ? "Follow back" : "Follow";
+    }
+
+    public async Task<List<PublicMember>> SearchMembersAsync(string keyword, int limit = 100)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user == null) throw new InvalidOperationException("Please sign in again.");
+        int safeLimit = Math.Clamp(limit, 1, 100);
+        string query = Uri.EscapeDataString(JsonSerializer.Serialize(new { method = "limit", values = new[] { safeLimit } }));
+        using var response = await SendAsync(HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/profiles/rows?queries[]={query}", null, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var result = new List<PublicMember>();
+        if (!doc.RootElement.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array) return result;
+        foreach (var row in rows.EnumerateArray())
+        {
+            var data = row.TryGetProperty("data", out var d) ? d : row;
+            string id = ReadString(row, "$id");
+            string name = ReadString(data, "displayName");
+            if (string.IsNullOrWhiteSpace(id) || id == user.Value.UserId) continue;
+            if (!string.IsNullOrWhiteSpace(keyword) && !name.Contains(keyword.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            result.Add(new PublicMember { UserId = id, DisplayName = name, InstitutionLevel = ReadString(data, "institutionLevel"), AvatarFileId = ReadString(data, "avatarFileId"), CoverFileId = ReadString(data, "coverFileId") });
+        }
+        return result.OrderBy(m => m.DisplayName).ToList();
+    }
+
+    public async Task<PublicMember?> GetPublicMemberAsync(string userId)
+    {
+        using var response = await SendAsync(HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/profiles/rows/{Uri.EscapeDataString(userId)}", null, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = doc.RootElement;
+        var data = root.TryGetProperty("data", out var d) ? d : root;
+        return new PublicMember { UserId = ReadString(root, "$id"), DisplayName = ReadString(data, "displayName"), InstitutionLevel = ReadString(data, "institutionLevel"), AvatarFileId = ReadString(data, "avatarFileId"), CoverFileId = ReadString(data, "coverFileId") };
+    }
+
+    public async Task<FollowStatus> GetFollowStatusAsync(string otherUserId)
+    {
+        var me = await GetCurrentUserAsync();
+        if (me == null) throw new InvalidOperationException("Please sign in again.");
+        var rows = await GetFollowRowsAsync();
+        return new FollowStatus
+        {
+            YouFollow = rows.Any(r => ReadString(r, "followerId") == me.Value.UserId && ReadString(r, "followingId") == otherUserId),
+            TheyFollow = rows.Any(r => ReadString(r, "followerId") == otherUserId && ReadString(r, "followingId") == me.Value.UserId)
+        };
+    }
+
+    public async Task<FollowStatus> ToggleFollowAsync(string otherUserId)
+    {
+        var me = await GetCurrentUserAsync();
+        if (me == null) throw new InvalidOperationException("Please sign in again.");
+        if (me.Value.UserId == otherUserId) throw new InvalidOperationException("You cannot follow yourself.");
+        var rows = await GetFollowRowsAsync();
+        var existing = rows.FirstOrDefault(r => ReadString(r, "followerId") == me.Value.UserId && ReadString(r, "followingId") == otherUserId);
+        if (existing.ValueKind != JsonValueKind.Undefined)
+        {
+            string id = ReadString(existing, "$id");
+            using var delete = await SendAsync(HttpMethod.Delete,
+                $"/tablesdb/{DatabaseId}/tables/follows/rows/{Uri.EscapeDataString(id)}", null, true);
+            if (!delete.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(delete));
+        }
+        else
+        {
+            using var create = await SendAsync(HttpMethod.Post,
+                $"/tablesdb/{DatabaseId}/tables/follows/rows",
+                new
+                {
+                    rowId = Guid.NewGuid().ToString("N"),
+                    data = new { followerId = me.Value.UserId, followingId = otherUserId, createdAt = DateTime.UtcNow.ToString("O") },
+                    permissions = new[] { "read(\"users\")", $"update(\"user:{me.Value.UserId}\")", $"delete(\"user:{me.Value.UserId}\")" }
+                }, true);
+            if (!create.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(create));
+        }
+        return await GetFollowStatusAsync(otherUserId);
+    }
+
+    private async Task<List<JsonElement>> GetFollowRowsAsync()
+    {
+        using var response = await SendAsync(HttpMethod.Get,
+            $"/tablesdb/{DatabaseId}/tables/follows/rows?limit=100", null, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var result = new List<JsonElement>();
+        if (doc.RootElement.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
+            foreach (var row in rows.EnumerateArray()) result.Add(row.Clone());
+        return result;
+    }
+
     // ---------------- MESSAGES ----------------
 
     public async Task SendMessageAsync(
