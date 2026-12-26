@@ -1,4 +1,5 @@
 using Microsoft.Maui.Storage;
+using Zenova.Core.Services;
 
 namespace Zenova.Core.Pages;
 
@@ -13,6 +14,10 @@ public sealed class SettingsPage : ContentPage
 
         _content.Children.Add(new Label { Text = "Settings & privacy", FontSize = 27, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
         _content.Children.Add(new Label { Text = "Manage your account, audience and Zenova experience.", FontSize = 13, TextColor = Color.FromArgb("#B8B5D1") });
+
+        AddSection("Account", "Edit account details and security.");
+        AddAction("♙", "Personal information", "Change your name and mobile number", EditPersonalInformationAsync);
+        AddAction("▣", "Security", "Password and verification", async () => await DisplayAlert("Security", "Use the verified account sign-in and OTP flows. Additional security controls will be added next.", "OK"));
 
         AddSection("Your activity", "Review your activity and content.");
         AddAction("▤", "Activity log", "Review your posts and activity", async () => await Navigation.PushAsync(new MyContentPage()));
@@ -85,6 +90,33 @@ public sealed class SettingsPage : ContentPage
         row.Add(toggle, 1);
         _content.Children.Add(row);
         _content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#30284D") });
+    }
+
+
+    private async Task EditPersonalInformationAsync()
+    {
+        var appwrite = new AppwriteClientService();
+        var user = await appwrite.GetCurrentUserAsync();
+        if (user == null) { await DisplayAlert("Account", "Please sign in again.", "OK"); return; }
+
+        var currentName = await DisplayPromptAsync("Personal information", "Your display name", "Save", "Cancel", "Full name", 128, Keyboard.Text, user.Value.Name);
+        if (!string.IsNullOrWhiteSpace(currentName))
+        {
+            await appwrite.SaveProfileAsync(currentName.Trim());
+            await DisplayAlert("Saved", "Your display name has been updated.", "OK");
+        }
+
+        var changePhone = await DisplayAlert("Mobile number", "Would you like to change your mobile number?", "Change", "Not now");
+        if (!changePhone) return;
+        var number = await DisplayPromptAsync("Change mobile number", "Enter the new number with country code (example: +2547XXXXXXXX).", "Continue", "Cancel", "New mobile number", 18, Keyboard.Telephone);
+        if (string.IsNullOrWhiteSpace(number)) return;
+        var password = await DisplayPromptAsync("Confirm it's you", "Enter your current account password.", "Send OTP", "Cancel", "Current password", 128, Keyboard.Default);
+        if (string.IsNullOrWhiteSpace(password)) return;
+        var userId = await appwrite.StartPhoneChangeVerificationAsync(number.Trim(), password);
+        var otp = await DisplayPromptAsync("Verify new number", "Enter the verification code sent to your new number.", "Verify", "Cancel", "6-digit code", 6, Keyboard.Numeric);
+        if (string.IsNullOrWhiteSpace(otp)) return;
+        await appwrite.ConfirmPhoneChangeVerificationAsync(userId, otp.Trim());
+        await DisplayAlert("Verified", "Your mobile number has been updated.", "OK");
     }
 
     private Task ShowLegal(string title) =>
