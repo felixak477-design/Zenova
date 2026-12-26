@@ -22,7 +22,7 @@
             <!-- HEADER -->
             <Grid Grid.Row="0"
                   Padding="18,14"
-                  ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                  ColumnDefinitions="Auto,*,Auto,Auto"
                   ColumnSpacing="15">
 
                 <Border WidthRequest="43"
@@ -53,22 +53,14 @@
                 </VerticalStackLayout>
 
                 <Button Grid.Column="2"
-                        Text="+"
-                        FontSize="25"
-                        BackgroundColor="Transparent"
-                        TextColor="#C6A5FF"
-                        Padding="3"
-                        Clicked="OnPlusClicked"/>
-
-                <Button Grid.Column="3"
-                        Text="♧"
-                        FontSize="21"
+                        Text="⌕"
+                        FontSize="29"
                         BackgroundColor="Transparent"
                         TextColor="White"
                         Padding="3"
-                        Clicked="OnAlertClicked"/>
+                        Clicked="OnSearchClicked"/>
 
-                <Button Grid.Column="4"
+                <Button Grid.Column="3"
                         Text="💬"
                         FontSize="21"
                         BackgroundColor="Transparent"
@@ -366,11 +358,11 @@
                             Clicked="OnHomeClicked"/>
 
                     <Button Grid.Column="1"
-                            Text="⌕"
-                            FontSize="26"
+                            Text="♧"
+                            FontSize="25"
                             BackgroundColor="Transparent"
                             TextColor="#D7CDEB"
-                            Clicked="OnSearchClicked"/>
+                            Clicked="OnNotificationsClicked"/>
 
                     <Border Grid.Column="2"
                             BackgroundColor="#7544D5"
