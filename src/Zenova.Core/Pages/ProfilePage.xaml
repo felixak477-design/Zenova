@@ -4,69 +4,67 @@
              x:Class="Zenova.Core.Pages.ProfilePage"
              BackgroundColor="#0F0C29"
              Title="Profile">
-
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
+        <VerticalStackLayout Spacing="0">
+            <Grid HeightRequest="225">
+                <Image x:Name="CoverImage" Aspect="AspectFill" BackgroundColor="#282044"/>
+                <BoxView BackgroundColor="#660B0920"/>
+                <Button Text="📷" FontSize="19" BackgroundColor="#990F0C29"
+                        TextColor="White" CornerRadius="20" WidthRequest="42" HeightRequest="42"
+                        HorizontalOptions="End" VerticalOptions="Start" Margin="0,14,16,0"
+                        Clicked="OnCoverPhotoClicked"/>
+                <Border WidthRequest="112" HeightRequest="112" Stroke="#A98BFF"
+                        StrokeThickness="3" BackgroundColor="#211A3A"
+                        StrokeShape="RoundRectangle 56"
+                        HorizontalOptions="Start" VerticalOptions="End"
+                        Margin="22,0,0, -12">
+                    <Image x:Name="AvatarImage" Aspect="AspectFill"/>
+                </Border>
+                <Button Text="✎" FontSize="18" BackgroundColor="#6C4DCE"
+                        TextColor="White" CornerRadius="18" WidthRequest="38" HeightRequest="38"
+                        HorizontalOptions="Start" VerticalOptions="End" Margin="102,0,0, -7"
+                        Clicked="OnAvatarClicked"/>
+            </Grid>
 
-            <Border BackgroundColor="#1C1938"
-                    Stroke="#2E2A54"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="20">
-                <VerticalStackLayout Spacing="10">
-                    <Label x:Name="NameLabel"
-                           Text="Student Name"
-                           FontSize="22"
-                           FontAttributes="Bold"
-                           TextColor="#F4F4F8" />
-                    <Label x:Name="EmailLabel"
-                           Text="student@school.edu"
-                           FontSize="14"
-                           TextColor="#B8B5D1" />
-                    <Label x:Name="LevelLabel"
-                           Text="Level: Secondary"
-                           FontSize="14"
-                           TextColor="#A29BFE" />
-                    <Label x:Name="DobLabel"
-                           Text="Date of Birth: 2006-01-01"
-                           FontSize="14"
-                           TextColor="#B8B5D1" />
-                </VerticalStackLayout>
-            </Border>
+            <VerticalStackLayout Padding="22,28,22,28" Spacing="15">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="4">
+                        <Label x:Name="NameLabel" Text="Your name" FontSize="23"
+                               FontAttributes="Bold" TextColor="#F4F4F8"/>
+                        <Label x:Name="EmailLabel" Text="Email address"
+                               FontSize="13" TextColor="#B8B5D1"/>
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="✎  Edit profile" FontSize="13"
+                            BackgroundColor="#6C5CE7" TextColor="White"
+                            CornerRadius="18" Padding="14,8"
+                            VerticalOptions="Center" Clicked="OnEditProfileClicked"/>
+                </Grid>
 
-            <Border BackgroundColor="#1C1938"
-                    Stroke="#2E2A54"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 18"
-                    Padding="20">
-                <VerticalStackLayout Spacing="8">
-                    <Label Text="Preferred Language"
-                           FontSize="14"
-                           FontAttributes="Bold"
-                           TextColor="#F4F4F8" />
-                    <Picker x:Name="LanguagePicker"
-                            Title="Choose language"
-                            TitleColor="#6D6A8A"
-                            TextColor="#F4F4F8">
-                        <Picker.ItemsSource>
-                            <x:Array Type="{x:Type x:String}">
-                                <x:String>English</x:String>
-                                <x:String>Kiswahili</x:String>
-                                <x:String>French</x:String>
-                            </x:Array>
-                        </Picker.ItemsSource>
-                    </Picker>
-                </VerticalStackLayout>
-            </Border>
+                <Border BackgroundColor="#1C1938" Stroke="#30284D"
+                        StrokeShape="RoundRectangle 16" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="ABOUT" FontSize="11" FontAttributes="Bold"
+                               TextColor="#A98BFF"/>
+                        <Label x:Name="LevelLabel" Text="Institution level"
+                               FontSize="14" TextColor="#F4F4F8"/>
+                        <Label x:Name="DobLabel" Text="Date of birth"
+                               FontSize="14" TextColor="#B8B5D1"/>
+                        <Label x:Name="PhoneLabel" Text="Mobile number"
+                               FontSize="14" TextColor="#B8B5D1"/>
+                        <Button Text="Change mobile number" FontSize="13"
+                                BackgroundColor="Transparent" TextColor="#BDA9FF"
+                                HorizontalOptions="Start" Padding="0"
+                                Clicked="OnChangePhoneClicked"/>
+                    </VerticalStackLayout>
+                </Border>
 
-            <Button Text="Sign Out"
-                    BackgroundColor="#6C5CE7"
-                    TextColor="#F4F4F8"
-                    FontAttributes="Bold"
-                    CornerRadius="12"
-                    HeightRequest="46"
-                    Clicked="OnSignOutClicked" />
-
+                <Button Text="⚙  Settings" FontSize="15" BackgroundColor="#211A3A"
+                        TextColor="White" CornerRadius="13" HeightRequest="52"
+                        Clicked="OnSettingsClicked"/>
+                <Button Text="Sign out" FontSize="14" BackgroundColor="Transparent"
+                        TextColor="#FF8C9A" CornerRadius="13" HeightRequest="48"
+                        Clicked="OnSignOutClicked"/>
+            </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
