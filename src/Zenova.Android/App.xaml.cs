@@ -9,48 +9,49 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UserAppTheme = AppTheme.Unspecified; // Always follow the phone's system appearance.
+        UserAppTheme = AppTheme.Unspecified;
         RequestedThemeChanged += OnRequestedThemeChanged;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        _navigationPage = new NavigationPage(new StartupPage());
+        var startup = new StartupPage();
+        _navigationPage = new NavigationPage(startup);
+
+        // Apply only page-level colors after the native page has loaded.
+        // Avoid walking the visual tree during application startup.
+        _navigationPage.Loaded += (_, _) => ApplyNavigationTheme();
+
         _navigationPage.Pushed += (_, e) =>
         {
-            e.Page.Loaded += (_, _) => ApplyThemeToPage(e.Page);
-            ApplyThemeToPage(e.Page);
+            e.Page.Loaded += (_, _) => ApplyPageTheme(e.Page);
         };
         _navigationPage.Popped += (_, e) =>
         {
-            e.Page.Loaded += (_, _) => ApplyThemeToPage(e.Page);
-            ApplyThemeToPage(e.Page);
+            e.Page.Loaded += (_, _) => ApplyPageTheme(e.Page);
         };
 
-        _navigationPage.Loaded += (_, _) =>
-        {
-            ApplyThemeToPage(_navigationPage);
-            if (_navigationPage.CurrentPage is not null)
-                ApplyThemeToPage(_navigationPage.CurrentPage);
-        };
-
-        ApplyThemeToPage(_navigationPage);
         return new Window(_navigationPage);
     }
 
     private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs e)
     {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            if (_navigationPage is null) return;
-            ApplyThemeToPage(_navigationPage);
-            if (_navigationPage.CurrentPage is not null)
-                ApplyThemeToPage(_navigationPage.CurrentPage);
-        });
+        MainThread.BeginInvokeOnMainThread(ApplyNavigationTheme);
     }
 
-    private void ApplyThemeToPage(Page page)
+    private void ApplyNavigationTheme()
     {
-        ZenovaTheme.Apply(page, RequestedTheme);
+        if (_navigationPage is null) return;
+        bool light = RequestedTheme == AppTheme.Light;
+        _navigationPage.BarBackgroundColor = light ? Colors.White : Color.FromArgb("#0F0C29");
+        _navigationPage.BarTextColor = light ? Color.FromArgb("#A78BFA") : Colors.White;
+        if (_navigationPage.CurrentPage is not null)
+            ApplyPageTheme(_navigationPage.CurrentPage);
+    }
+
+    private void ApplyPageTheme(Page page)
+    {
+        bool light = RequestedTheme == AppTheme.Light;
+        page.BackgroundColor = light ? Colors.White : Color.FromArgb("#0F0C29");
     }
 }
