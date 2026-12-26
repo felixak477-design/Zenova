@@ -292,7 +292,12 @@
                                        Aspect="AspectFill"
                                        HeightRequest="420"
                                        HorizontalOptions="Fill"
-                                       BackgroundColor="#211A3A"/>
+                                       BackgroundColor="#211A3A">
+                                    <Image.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnPostImageTapped"
+                                                              CommandParameter="{Binding .}"/>
+                                    </Image.GestureRecognizers>
+                                </Image>
 
                                 <!-- LARGER POST ACTIONS -->
                                 <Grid ColumnDefinitions="Auto,Auto,Auto,*"
