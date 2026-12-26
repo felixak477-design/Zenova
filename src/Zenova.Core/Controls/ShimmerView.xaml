@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Zenova.Core.Controls.ShimmerView">
+
+    <VerticalStackLayout
+        Spacing="14"
+        Padding="12">
+
+        <!-- Profile placeholder -->
+        <Grid ColumnDefinitions="48,*"
+              ColumnSpacing="12">
+
+            <Border
+                WidthRequest="46"
+                HeightRequest="46"
+                BackgroundColor="#39305F"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 23"/>
+
+            <VerticalStackLayout
+                Grid.Column="1"
+                VerticalOptions="Center"
+                Spacing="8">
+
+                <BoxView HeightRequest="11"
+                         WidthRequest="130"
+                         HorizontalOptions="Start"
+                         CornerRadius="5"
+                         Color="#39305F"/>
+
+                <BoxView HeightRequest="8"
+                         WidthRequest="85"
+                         HorizontalOptions="Start"
+                         CornerRadius="5"
+                         Color="#292449"/>
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Text placeholders -->
+        <BoxView HeightRequest="10"
+                 CornerRadius="5"
+                 Color="#39305F"/>
+
+        <BoxView HeightRequest="10"
+                 WidthRequest="220"
+                 HorizontalOptions="Start"
+                 CornerRadius="5"
+                 Color="#39305F"/>
+
+        <!-- Image placeholder -->
+        <Border
+            HeightRequest="220"
+            BackgroundColor="#292449"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 15"/>
+
+        <!-- Action placeholders -->
+        <Grid ColumnDefinitions="70,70,70"
+              ColumnSpacing="12">
+
+            <BoxView HeightRequest="12"
+                     CornerRadius="5"
+                     Color="#39305F"/>
+
+            <BoxView Grid.Column="1"
+                     HeightRequest="12"
+                     CornerRadius="5"
+                     Color="#39305F"/>
+
+            <BoxView Grid.Column="2"
+                     HeightRequest="12"
+                     CornerRadius="5"
+                     Color="#39305F"/>
+        </Grid>
+
+    </VerticalStackLayout>
+</ContentView>
