@@ -9,10 +9,6 @@
             <Grid HeightRequest="225">
                 <Image x:Name="CoverImage" Aspect="AspectFill" BackgroundColor="#282044"/>
                 <BoxView BackgroundColor="#660B0920"/>
-                <Button Text="📷" FontSize="19" BackgroundColor="#990F0C29"
-                        TextColor="White" CornerRadius="20" WidthRequest="42" HeightRequest="42"
-                        HorizontalOptions="End" VerticalOptions="Start" Margin="0,14,16,0"
-                        Clicked="OnCoverPhotoClicked"/>
                 <Border WidthRequest="112" HeightRequest="112" Stroke="#A98BFF"
                         StrokeThickness="3" BackgroundColor="#211A3A"
                         StrokeShape="RoundRectangle 56"
@@ -34,10 +30,6 @@
                         <Label x:Name="EmailLabel" Text="Email address"
                                FontSize="13" TextColor="#B8B5D1"/>
                     </VerticalStackLayout>
-                    <Button Grid.Column="1" Text="✎  Edit profile" FontSize="13"
-                            BackgroundColor="#6C5CE7" TextColor="White"
-                            CornerRadius="18" Padding="14,8"
-                            VerticalOptions="Center" Clicked="OnEditProfileClicked"/>
                 </Grid>
 
                 <Border BackgroundColor="#1C1938" Stroke="#30284D"
@@ -49,12 +41,6 @@
                                FontSize="14" TextColor="#F4F4F8"/>
                         <Label x:Name="DobLabel" Text="Date of birth"
                                FontSize="14" TextColor="#B8B5D1"/>
-                        <Label x:Name="PhoneLabel" Text="Mobile number"
-                               FontSize="14" TextColor="#B8B5D1"/>
-                        <Button Text="Change mobile number" FontSize="13"
-                                BackgroundColor="Transparent" TextColor="#BDA9FF"
-                                HorizontalOptions="Start" Padding="0"
-                                Clicked="OnChangePhoneClicked"/>
                     </VerticalStackLayout>
                 </Border>
 
