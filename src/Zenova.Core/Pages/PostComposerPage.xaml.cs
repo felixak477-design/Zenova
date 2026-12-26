@@ -72,6 +72,7 @@ public partial class PostComposerPage : ContentPage
         try
         {
             _publishing = true;
+            LoadingOverlay.IsVisible = true;
 
             PublishButton.IsEnabled = false;
             PublishButton.Text = "Publishing...";
@@ -106,6 +107,7 @@ public partial class PostComposerPage : ContentPage
         finally
         {
             _publishing = false;
+            LoadingOverlay.IsVisible = false;
 
             PublishButton.IsEnabled = true;
             PublishButton.Text = "Publish Post";
