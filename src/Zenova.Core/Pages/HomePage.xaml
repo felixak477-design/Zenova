@@ -254,7 +254,11 @@
                                         <Label Text="{Binding AuthorHandle}"
                                                TextColor="White"
                                                FontAttributes="Bold"
-                                               FontSize="15"/>
+                                               FontSize="15">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnAuthorTapped" CommandParameter="{Binding AuthorId}"/>
+                                            </Label.GestureRecognizers>
+                                        </Label>
                                         <Label Text="{Binding MetaText}"
                                                TextColor="#C2B4E5"
                                                FontSize="12"/>
