@@ -60,6 +60,10 @@ public partial class StartupPage : ContentPage
         {
             // Animation stopped.
         }
+        catch
+        {
+            // A device-specific animation failure must not terminate startup.
+        }
     }
 
     private async Task AnimateBarAsync(
@@ -110,14 +114,10 @@ public partial class StartupPage : ContentPage
 
                     _isNavigating = true;
 
-                    await MainThread.InvokeOnMainThreadAsync(async () =>
-                    {
-                        // StartupPage is already hosted inside the app's
-                        // NavigationPage. Push AuthPage onto that same stack
-                        // instead of replacing Window.Page during startup.
-                        if (Navigation is not null)
-                            await Navigation.PushAsync(new AuthPage());
-                    });
+                    // OnAppearing and the awaited delay preserve the UI
+                    // synchronization context, so navigate on this page's stack.
+                    if (Navigation is not null)
+                        await Navigation.PushAsync(new AuthPage());
 
                     return;
                 }
