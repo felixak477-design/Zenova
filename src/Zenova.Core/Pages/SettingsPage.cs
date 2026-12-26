@@ -1,68 +1,92 @@
-using Zenova.Core.Services;
+using Microsoft.Maui.Storage;
 
 namespace Zenova.Core.Pages;
 
 public sealed class SettingsPage : ContentPage
 {
+    private readonly VerticalStackLayout _content = new() { Padding = new Thickness(20, 16), Spacing = 12 };
+
     public SettingsPage()
     {
-        Title = "Settings";
-        BackgroundColor = Color.FromArgb("#0F0C29");
+        Title = "Settings & privacy";
+        BackgroundColor = Color.FromArgb("#0B0920");
 
-        var content = new VerticalStackLayout { Padding = new Thickness(20, 18), Spacing = 12 };
-        content.Children.Add(new Label { Text = "Settings", FontSize = 26, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
-        content.Children.Add(new Label { Text = "Manage your Zenova experience", FontSize = 13, TextColor = Color.FromArgb("#B8B5D1") });
+        _content.Children.Add(new Label { Text = "Settings & privacy", FontSize = 27, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        _content.Children.Add(new Label { Text = "Manage your account, audience and Zenova experience.", FontSize = 13, TextColor = Color.FromArgb("#B8B5D1") });
 
-        AddSection(content, "ACCOUNT", new[]
-        {
-            ("Personal information", "Edit your name and contact details"),
-            ("Security", "Password, verification and active sessions")
-        });
-        AddSection(content, "PREFERENCES", new[]
-        {
-            ("Notifications", "Choose what Zenova can notify you about"),
-            ("Privacy", "Profile visibility, messages and blocked users"),
-            ("Appearance", "Theme, text size and app display"),
-            ("Language", "Choose your preferred language")
-        });
-        AddSection(content, "SUPPORT", new[]
-        {
-            ("Help centre", "Guides and frequently asked questions"),
-            ("Report a problem", "Tell us about an issue"),
-            ("About Zenova", "App version, terms and privacy policy")
-        });
+        AddSection("Your activity", "Review your activity and content.");
+        AddAction("▤", "Activity log", "Review your posts and activity", async () => await Navigation.PushAsync(new MyContentPage()));
+        AddAction("⌖", "Location", "Location access is controlled by Android app permissions", async () => await DisplayAlert("Location", "Zenova will request Android location permission only when a location feature needs it. You can manage app permissions in Android Settings.", "OK"));
+        AddAction("◇", "Apps and websites", "Connected services", async () => await DisplayAlert("Apps and websites", "No third-party apps are connected to your Zenova account yet.", "OK"));
+        AddAction("▣", "Business integrations", "Business tools and integrations", async () => await DisplayAlert("Business integrations", "Business integrations are not available yet.", "OK"));
+        AddAction("ⓘ", "Learn how to manage your information", "How Zenova stores and uses account information", async () => await DisplayAlert("Your information", "Your profile and content are stored in Zenova's Appwrite project. Use account settings to update your details.", "OK"));
 
-        var back = new Button { Text = "Back to profile", TextColor = Colors.White, BackgroundColor = Color.FromArgb("#6C5CE7"), CornerRadius = 13, HeightRequest = 48 };
+        AddSection("Audience and visibility", "Choose how you want to appear on Zenova.");
+        AddToggle("Profile locking", "Keep your profile private (preference only)", "privacy_profile_locked");
+        AddAction("◉", "Profile details", "Edit your profile information and photos", async () => await Navigation.PushAsync(new ProfilePage()));
+        AddToggle("Professional mode", "Show creator tools in your menu", "creator_mode_enabled");
+        AddAction("⌕", "How people can find and contact you", "Contact and discovery preferences", async () => await DisplayAlert("Find and contact", "Contact discovery controls will be connected to Zenova's account directory in a later update.", "OK"));
+        AddToggle("Posts", "Allow your posts to appear on your profile", "show_posts_on_profile");
+        AddToggle("Stories", "Show story controls in your account", "show_stories");
+        AddToggle("Pages", "Enable page-related menu visibility", "show_pages");
+        AddToggle("Followers and public content", "Show follower-related options", "show_public_content");
+        AddToggle("Profile and tagging", "Allow profile tagging options", "allow_profile_tagging");
+        AddAction("⊘", "Blocking", "Manage blocked accounts", async () => await DisplayAlert("Blocking", "Account blocking and enforcement will be added with the follow and user-directory system.", "OK"));
+        AddToggle("Active Status", "Show that you are active (device preference)", "active_status_enabled");
+
+        AddSection("Payments");
+        AddAction("▱", "Ads payments", "Payment and creator payout information", async () => await DisplayAlert("Payments", "Zenova payments and creator payouts are not available yet.", "OK"));
+
+        AddSection("Community standards and legal policies");
+        AddAction("▣", "Terms of Service", "Zenova terms", async () => await ShowLegal("Terms of Service"));
+        AddAction("♙", "Privacy Policy", "How information is handled", async () => await ShowLegal("Privacy Policy"));
+        AddAction("⇅", "Cookies Policy", "Cookie and session information", async () => await ShowLegal("Cookies Policy"));
+        AddAction("♡", "Community Standards", "Rules for using Zenova", async () => await ShowLegal("Community Standards"));
+        AddAction("ⓘ", "About Zenova", "App information", async () => await DisplayAlert("About Zenova", "Zenova — Connect. Create. Belong.", "OK"));
+
+        var back = new Button { Text = "Back", TextColor = Colors.White, BackgroundColor = Color.FromArgb("#6C5CE7"), CornerRadius = 14, HeightRequest = 48, Margin = new Thickness(0, 12, 0, 20) };
         back.Clicked += async (_, _) => await Navigation.PopAsync();
-        content.Children.Add(back);
-
-        Content = new ScrollView { Content = content };
+        _content.Children.Add(back);
+        Content = new ScrollView { Content = _content };
     }
 
-    private static void AddSection(VerticalStackLayout parent, string heading, (string Title, string Description)[] items)
+    private void AddSection(string title, string? subtitle = null)
     {
-        parent.Children.Add(new Label { Text = heading, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#A98BFF"), Margin = new Thickness(2, 12, 0, 0) });
-        foreach (var item in items)
-        {
-            var button = new Button
-            {
-                Text = $"{item.Title}\n{item.Description}",
-                FontSize = 14,
-                HorizontalTextAlignment = TextAlignment.Start,
-                TextColor = Colors.White,
-                BackgroundColor = Color.FromArgb("#211A3A"),
-                CornerRadius = 12,
-                Padding = new Thickness(16, 12),
-                HeightRequest = 64
-            };
-            button.Clicked += async (_, _) =>
-            {
-                var page = Application.Current?.Windows.FirstOrDefault()?.Page;
-                if (page != null)
-                    await page.DisplayAlert(item.Title,
-                        "This setting is planned for a future Zenova update.", "OK");
-            };
-            parent.Children.Add(button);
-        }
+        _content.Children.Add(new Label { Text = title, FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, Margin = new Thickness(0, 18, 0, 0) });
+        if (!string.IsNullOrWhiteSpace(subtitle))
+            _content.Children.Add(new Label { Text = subtitle, FontSize = 13, TextColor = Color.FromArgb("#B8B5D1") });
     }
+
+    private void AddAction(string icon, string title, string subtitle, Func<Task> action)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Padding = new Thickness(8, 12), ColumnSpacing = 14 };
+        row.Add(new Label { Text = icon, FontSize = 23, TextColor = Color.FromArgb("#BDA9FF"), VerticalOptions = LayoutOptions.Center });
+        var labels = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        labels.Children.Add(new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        labels.Children.Add(new Label { Text = subtitle, FontSize = 12, TextColor = Color.FromArgb("#B8B5D1") });
+        row.Add(labels, 1);
+        row.Add(new Label { Text = "›", FontSize = 25, TextColor = Color.FromArgb("#B8B5D1"), VerticalOptions = LayoutOptions.Center }, 2);
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await action();
+        row.GestureRecognizers.Add(tap);
+        _content.Children.Add(row);
+        _content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#30284D") });
+    }
+
+    private void AddToggle(string title, string subtitle, string key)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star), new(GridLength.Auto) }, Padding = new Thickness(8, 10), ColumnSpacing = 10 };
+        var labels = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        labels.Children.Add(new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        labels.Children.Add(new Label { Text = subtitle, FontSize = 12, TextColor = Color.FromArgb("#B8B5D1") });
+        row.Add(labels);
+        var toggle = new Switch { IsToggled = Preferences.Default.Get(key, key == "show_posts_on_profile" || key == "show_stories" || key == "show_pages" || key == "show_public_content" || key == "allow_profile_tagging" || key == "active_status_enabled"), OnColor = Color.FromArgb("#8B6CF6"), VerticalOptions = LayoutOptions.Center };
+        toggle.Toggled += (_, e) => Preferences.Default.Set(key, e.Value);
+        row.Add(toggle, 1);
+        _content.Children.Add(row);
+        _content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#30284D") });
+    }
+
+    private Task ShowLegal(string title) =>
+        DisplayAlert(title, $"{title} content will be published here before Zenova's public launch.", "OK");
 }
