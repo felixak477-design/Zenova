@@ -112,6 +112,12 @@ public partial class HomePage : ContentPage
         }
     }
 
+    // HOME TAB: refresh the feed and replay its loading animation
+    private async void OnHomeClicked(object? sender, EventArgs e)
+    {
+        await LoadPostsAsync();
+    }
+
     // REFRESH AFTER PUBLISHING
     public async Task RefreshPostsAsync()
     {
