@@ -45,7 +45,7 @@ public partial class ProfilePage : ContentPage
                 ? "Institution level not set" : _profile.InstitutionLevel;
             DobLabel.Text = string.IsNullOrWhiteSpace(_profile?.DateOfBirth)
                 ? "Date of birth not set"
-                : $"Date of birth: {DateTime.TryParse(_profile.DateOfBirth, out var dob) ? dob.ToString("dd MMM yyyy") : _profile.DateOfBirth}";
+                : $"Date of birth: {(DateTime.TryParse(_profile.DateOfBirth, out var dob) ? dob.ToString("dd MMM yyyy") : _profile.DateOfBirth)}";
 
             if (!string.IsNullOrWhiteSpace(_profile?.AvatarFileId))
             {
