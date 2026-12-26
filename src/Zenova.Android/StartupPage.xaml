@@ -80,6 +80,15 @@
                 TextColor="#C4B5FD"
                 HorizontalTextAlignment="Center"/>
 
+            <ActivityIndicator
+                x:Name="StartupLoadingIndicator"
+                IsRunning="True"
+                Color="#BDA9FF"
+                WidthRequest="28"
+                HeightRequest="28"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"/>
+
             <Label
                 Text="Your people. Your space."
                 FontSize="12"
