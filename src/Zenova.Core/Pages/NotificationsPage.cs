@@ -1,3 +1,5 @@
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Storage;
 using Zenova.Core.Services;
 
 namespace Zenova.Core.Pages;
