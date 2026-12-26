@@ -349,7 +349,7 @@ public partial class HomePage : ContentPage
     }
 
     // LIKE POST
-    private void OnLikeClicked(
+    private async void OnLikeClicked(
         object? sender,
         EventArgs e)
     {
@@ -358,6 +358,38 @@ public partial class HomePage : ContentPage
         {
             post.IsLiked = !post.IsLiked;
             post.Likes += post.IsLiked ? 1 : -1;
+            if (post.IsLiked && _appwrite != null)
+            {
+                try
+                {
+                    await _appwrite.CreateNotificationAsync(
+                        post.AuthorId, "like", "Someone liked your post",
+                        "Your post received a new like.", post.PostId);
+                }
+                catch { /* Keep the feed responsive if notification delivery fails. */ }
+            }
+        }
+    }
+
+    private async void OnCommentClicked(object? sender, EventArgs e)
+    {
+        if (sender is not BindableObject source ||
+            source.BindingContext is not FeedPostItem post ||
+            _appwrite == null) return;
+
+        string? comment = await DisplayPromptAsync(
+            "Write a comment", "Add your comment", "Send", "Cancel",
+            "Write something...", maxLength: 1000);
+        if (string.IsNullOrWhiteSpace(comment)) return;
+
+        try
+        {
+            await _appwrite.AddCommentAsync(post.PostId, post.AuthorId, comment);
+            await DisplayAlert("Comment added", "Your comment was posted.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Comment failed", ex.Message, "OK");
         }
     }
 
