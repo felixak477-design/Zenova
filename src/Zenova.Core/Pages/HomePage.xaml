@@ -69,7 +69,7 @@
                         Clicked="OnAlertClicked"/>
 
                 <Button Grid.Column="4"
-                        Text="➤"
+                        Text="💬"
                         FontSize="21"
                         BackgroundColor="Transparent"
                         TextColor="White"
@@ -79,8 +79,17 @@
 
             <!-- MAIN FEED -->
             <Grid Grid.Row="1"
-                  RowDefinitions="Auto,Auto,*">
+                  RowDefinitions="*">
 
+                <!-- POSTS -->
+                <CollectionView x:Name="FeedCollectionView"
+                                Grid.Row="0"
+                                ItemsSource="{Binding FilteredPosts}"
+                                SelectionMode="None"
+                                Scrolled="OnFeedScrolled">
+
+                    <CollectionView.Header>
+                        <VerticalStackLayout Spacing="0">
                 <!-- STORIES -->
                 <Grid Grid.Row="0"
                       RowDefinitions="Auto,Auto"
@@ -191,13 +200,8 @@
                              Color="#A66BFF"
                              IsVisible="False"/>
                 </Grid>
-
-                <!-- POSTS -->
-                <CollectionView x:Name="FeedCollectionView"
-                                Grid.Row="2"
-                                ItemsSource="{Binding FilteredPosts}"
-                                SelectionMode="None"
-                                Scrolled="OnFeedScrolled">
+                        </VerticalStackLayout>
+                    </CollectionView.Header>
 
                     <CollectionView.EmptyView>
                         <VerticalStackLayout Padding="30"
@@ -349,7 +353,8 @@
                     <Button Text="⌂"
                             FontSize="25"
                             BackgroundColor="Transparent"
-                            TextColor="#B78BFF"/>
+                            TextColor="#B78BFF"
+                            Clicked="OnHomeClicked"/>
 
                     <Button Grid.Column="1"
                             Text="⌕"
