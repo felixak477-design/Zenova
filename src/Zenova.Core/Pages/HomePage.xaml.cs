@@ -328,6 +328,18 @@ public partial class HomePage : ContentPage
         }
     }
 
+    // OPEN POST IMAGE IN A FULL-SCREEN VIEWER
+    private async void OnPostImageTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Image image &&
+            image.BindingContext is FeedPostItem post &&
+            post.PostImage != null)
+        {
+            await Navigation.PushModalAsync(
+                new PostImageViewerPage(post.PostImage));
+        }
+    }
+
     // LIKE POST
     private void OnLikeClicked(
         object? sender,
