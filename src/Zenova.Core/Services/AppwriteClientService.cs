@@ -750,8 +750,33 @@ public sealed partial class AppwriteClientService
             new { data },
             true);
 
-        if (!profileResponse.IsSuccessStatusCode)
+        if (profileResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            // Some accounts were created before profile rows were provisioned.
+            // Create the missing row using the authenticated user's ID.
+            using var createProfileResponse = await SendAsync(
+                HttpMethod.Post,
+                $"/tablesdb/{DatabaseId}/tables/profiles/rows",
+                new
+                {
+                    rowId = user.Value.UserId,
+                    data,
+                    permissions = new[]
+                    {
+                        $"read(\"user:{user.Value.UserId}\")",
+                        $"update(\"user:{user.Value.UserId}\")",
+                        $"delete(\"user:{user.Value.UserId}\")"
+                    }
+                },
+                true);
+
+            if (!createProfileResponse.IsSuccessStatusCode)
+                throw new InvalidOperationException(await ReadErrorAsync(createProfileResponse));
+        }
+        else if (!profileResponse.IsSuccessStatusCode)
+        {
             throw new InvalidOperationException(await ReadErrorAsync(profileResponse));
+        }
 
         // Keep the minimal public directory name in sync. It contains no phone or email.
         try
