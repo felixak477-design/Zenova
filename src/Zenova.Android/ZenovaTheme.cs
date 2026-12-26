@@ -11,10 +11,7 @@ internal static class ZenovaTheme
     private static readonly Color LightText = Color.FromArgb("#A78BFA");
     private static readonly Color LightMutedText = Color.FromArgb("#B9A7E8");
     private static readonly Color DarkPurple = Color.FromArgb("#0F0C29");
-    private static readonly Color DarkSurface = Color.FromArgb("#1C1938");
     private static readonly Color DarkSurfaceAlt = Color.FromArgb("#211A3A");
-    private static readonly Color DividerDark = Color.FromArgb("#30284D");
-    private static readonly Color Accent = Color.FromArgb("#6C5CE7");
 
     public static void Apply(Page? page, AppTheme theme)
     {
@@ -73,30 +70,24 @@ internal static class ZenovaTheme
                 picker.TextColor = light ? LightText : Colors.White;
         }
 
-        foreach (var child in element.GetVisualTreeElements(1))
+        // MAUI requires the visible bounds when enumerating visual-tree children.
+        var visibleBounds = new Rect(0, 0, 100000, 100000);
+        foreach (var child in element.GetVisualTreeElements(visibleBounds))
             ApplyElement(child, light);
     }
 
     private static bool IsDarkSurface(Color? color)
     {
         if (color is null || color.Alpha < 0.05f) return false;
-        var c = color;
-        return c.Red < 0.22f && c.Green < 0.22f && c.Blue < 0.32f;
+        return color.Red < 0.22f && color.Green < 0.22f && color.Blue < 0.32f;
     }
 
-    private static bool IsLightText(Color? color)
-    {
-        if (color is null) return false;
-        return color.Red > 0.88f && color.Green > 0.88f && color.Blue > 0.88f;
-    }
+    private static bool IsLightText(Color? color) =>
+        color is not null && color.Red > 0.88f && color.Green > 0.88f && color.Blue > 0.88f;
 
-    private static bool IsMutedText(Color? color)
-    {
-        if (color is null) return false;
-        return color.Red > 0.60f && color.Red < 0.90f &&
-               color.Green > 0.55f && color.Green < 0.90f &&
-               color.Blue > 0.65f;
-    }
+    private static bool IsMutedText(Color? color) =>
+        color is not null && color.Red > 0.60f && color.Red < 0.90f &&
+        color.Green > 0.55f && color.Green < 0.90f && color.Blue > 0.65f;
 
     private static bool IsAccent(Color? color) =>
         color is not null && color.Red > 0.25f && color.Blue > 0.55f &&
