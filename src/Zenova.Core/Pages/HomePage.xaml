@@ -317,7 +317,11 @@
                                            FontSize="18"
                                            FontAttributes="Bold"
                                            VerticalOptions="Center"
-                                           Padding="5,8"/>
+                                           Padding="5,8">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnCommentClicked"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
 
                                     <Label Grid.Column="2"
                                            Text="↗  Share"
