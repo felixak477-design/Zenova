@@ -63,9 +63,17 @@ public sealed class NotificationsPage : ContentPage
                 var time = new Label { Text = item.CreatedAtUtc.ToLocalTime().ToString("dd MMM • HH:mm"), TextColor = Color.FromArgb("#8F86A8"), FontSize = 11 };
                 var textStack = new VerticalStackLayout { Spacing = 4, Children = { title, body, time } };
                 var row = new Grid { Padding = new Thickness(10, 14), ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12, BackgroundColor = item.IsRead ? Colors.Transparent : Color.FromArgb("#241B3B") };
-                row.Add(new Label { Text = icon, FontSize = 23, TextColor = Color.FromArgb("#B58AFF"), VerticalOptions = LayoutOptions.Center }, 0);
-                row.Add(textStack, 1);
-                if (!item.IsRead) row.Add(new Label { Text = "●", TextColor = Color.FromArgb("#A66BFF"), FontSize = 10, VerticalOptions = LayoutOptions.Center }, 2);
+                var iconLabel = new Label { Text = icon, FontSize = 23, TextColor = Color.FromArgb("#B58AFF"), VerticalOptions = LayoutOptions.Center };
+                Grid.SetColumn(iconLabel, 0);
+                row.Children.Add(iconLabel);
+                Grid.SetColumn(textStack, 1);
+                row.Children.Add(textStack);
+                if (!item.IsRead)
+                {
+                    var unreadDot = new Label { Text = "●", TextColor = Color.FromArgb("#A66BFF"), FontSize = 10, VerticalOptions = LayoutOptions.Center };
+                    Grid.SetColumn(unreadDot, 2);
+                    row.Children.Add(unreadDot);
+                }
                 var tap = new TapGestureRecognizer();
                 tap.Tapped += async (_, _) =>
                 {
