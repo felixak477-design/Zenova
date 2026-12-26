@@ -402,7 +402,7 @@ public partial class HomePage : ContentPage
         object? sender,
         EventArgs e)
     {
-        await Navigation.PushAsync(new ProfilePage());
+        await Navigation.PushAsync(new MenuPage());
     }
 }
 
