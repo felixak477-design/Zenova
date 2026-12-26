@@ -54,6 +54,7 @@ public partial class PhotoGalleryPage : ContentPage
                     "Photo gallery service is unavailable.");
 
             LoadingOverlay.IsVisible = true;
+            LoadingOverlay.IsVisible = true;
             var photos = await _galleryService.GetPhotosAsync();
 
             PhotosCollection.ItemsSource = photos;
@@ -93,6 +94,7 @@ public partial class PhotoGalleryPage : ContentPage
                 throw new InvalidOperationException(
                     "Gallery service is unavailable.");
 
+            LoadingOverlay.IsVisible = true;
             LoadingOverlay.IsVisible = true;
             var file =
                 await _galleryService.GetFileResultAsync(photo);
