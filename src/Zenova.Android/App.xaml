@@ -9,6 +9,10 @@
             <Color x:Key="CardDark">#1C1938</Color>
             <Color x:Key="AccentPurple">#6C5CE7</Color>
             <Color x:Key="TextLight">#F4F4F8</Color>
+            <Color x:Key="LightBackground">#FFFFFF</Color>
+            <Color x:Key="LightSurface">#FBFAFF</Color>
+            <Color x:Key="LightPurpleText">#A78BFA</Color>
+            <Color x:Key="LightMutedPurple">#B9A7E8</Color>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
