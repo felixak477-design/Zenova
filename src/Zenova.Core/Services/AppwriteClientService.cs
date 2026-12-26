@@ -1062,7 +1062,8 @@ public sealed partial class AppwriteClientService
         using var response = await SendAsync(HttpMethod.Post, $"/tablesdb/{DatabaseId}/tables/comments/rows",
             new { rowId = Guid.NewGuid().ToString("N"), data = new { postId, postAuthorId, authorId = me.Value.UserId, authorName, commentText = commentText.Trim(), createdAt = DateTime.UtcNow.ToString("O") }, permissions = new[] { "read(\"users\")", $"update(\"user:{me.Value.UserId}\")", $"delete(\"user:{me.Value.UserId}\")" } }, true);
         if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
-        await CreateNotificationAsync(postAuthorId, "comment", $"{authorName} commented on your post", commentText.Trim(), postId);
+        try { await CreateNotificationAsync(postAuthorId, "comment", $"{authorName} commented on your post", commentText.Trim(), postId); }
+        catch { /* A saved comment must not be reported as failed if notification delivery fails. */ }
     }
 
     // ---------------- MESSAGES ----------------
@@ -1119,7 +1120,8 @@ public sealed partial class AppwriteClientService
                 await ReadErrorAsync(response));
 
         string senderName = string.IsNullOrWhiteSpace(user.Value.Name) ? user.Value.Email : user.Value.Name;
-        await CreateNotificationAsync(recipientId, "message", $"New message from {senderName}", messageText.Trim());
+        try { await CreateNotificationAsync(recipientId, "message", $"New message from {senderName}", messageText.Trim()); }
+        catch { /* Do not fail message sending because a notification could not be saved. */ }
     }
 
     public async Task<List<MessageRecord>> GetRecentMessagesAsync(
