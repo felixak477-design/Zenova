@@ -106,6 +106,7 @@ public partial class EmailVerificationPage : ContentPage
     {
         _isBusy = busy;
 
+        LoadingOverlay.IsVisible = busy;
         VerifyButton.IsEnabled = !busy;
         ResendButton.IsEnabled = !busy;
 
