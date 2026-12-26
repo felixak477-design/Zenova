@@ -38,9 +38,6 @@ public partial class ProfilePage : ContentPage
             NameLabel.Text = string.IsNullOrWhiteSpace(_profile?.DisplayName)
                 ? user.Value.Name : _profile.DisplayName;
             EmailLabel.Text = user.Value.Email;
-            PhoneLabel.Text = string.IsNullOrWhiteSpace(user.Value.PhoneNumber)
-                ? "Mobile number not added"
-                : $"{user.Value.PhoneNumber}  {(user.Value.PhoneVerification ? "✓ Verified" : "• Not verified")}";
             LevelLabel.Text = string.IsNullOrWhiteSpace(_profile?.InstitutionLevel)
                 ? "Institution level not set" : _profile.InstitutionLevel;
             DobLabel.Text = string.IsNullOrWhiteSpace(_profile?.DateOfBirth)
