@@ -9,12 +9,16 @@ public partial class App : Application
         InitializeComponent();
     }
 
-    protected override Window CreateWindow(IActivationState? activationState)
+    protected override Window CreateWindow(
+        IActivationState? activationState)
     {
-        return new Window(new NavigationPage(new AuthPage())
-        {
-            BarBackgroundColor = Color.FromArgb("#0F0C29"),
-            BarTextColor = Color.FromArgb("#F4F4F8")
-        });
+        return new Window(
+            new NavigationPage(new StartupPage())
+            {
+                BarBackgroundColor =
+                    Color.FromArgb("#0F0C29"),
+
+                BarTextColor = Colors.White
+            });
     }
 }
