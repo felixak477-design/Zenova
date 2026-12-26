@@ -5,208 +5,215 @@
     Title="Zenova"
     BackgroundColor="#0B0920">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid>
 
-        <!-- HEADER -->
-        <Grid Grid.Row="0"
-              Padding="18,14"
-              ColumnDefinitions="Auto,*,Auto,Auto,Auto"
-              ColumnSpacing="15">
+        <!-- FULL PAGE ZENOVA BACKGROUND -->
+        <Image Source="1797149632598.jpg"
+               Aspect="AspectFill"
+               Opacity="0.28"/>
 
-            <Border WidthRequest="43"
-                    HeightRequest="43"
-                    BackgroundColor="#6C35D9"
-                    Stroke="#A98AFF"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 14">
-                <Label Text="Z"
-                       FontSize="29"
-                       FontAttributes="Bold"
-                       TextColor="White"
-                       HorizontalOptions="Center"
-                       VerticalOptions="Center"/>
-            </Border>
+        <!-- DARK OVERLAY -->
+        <BoxView BackgroundColor="#B80B0920"/>
 
-            <VerticalStackLayout Grid.Column="1"
-                                 Spacing="0"
-                                 VerticalOptions="Center">
-                <Label Text="ZENOVA"
-                       FontSize="21"
-                       FontAttributes="Bold"
-                       TextColor="White"
-                       CharacterSpacing="2"/>
-                <Label Text="Connect. Create. Belong."
-                       FontSize="10"
-                       TextColor="#A99ACF"/>
-            </VerticalStackLayout>
+        <!-- MAIN PAGE -->
+        <Grid RowDefinitions="Auto,*,Auto">
 
-            <Button Grid.Column="2"
-                    Text="+"
-                    FontSize="25"
-                    BackgroundColor="Transparent"
-                    TextColor="#C6A5FF"
-                    Padding="3"
-                    Clicked="OnPlusClicked"/>
-
-            <Button Grid.Column="3"
-                    Text="♧"
-                    FontSize="21"
-                    BackgroundColor="Transparent"
-                    TextColor="White"
-                    Padding="3"
-                    Clicked="OnAlertClicked"/>
-
-            <Button Grid.Column="4"
-                    Text="➤"
-                    FontSize="21"
-                    BackgroundColor="Transparent"
-                    TextColor="White"
-                    Padding="3"
-                    Clicked="OnMessagesClicked"/>
-        </Grid>
-
-        <!-- MAIN FEED -->
-        <Grid Grid.Row="1"
-              RowDefinitions="Auto,Auto,*">
-
-            <!-- STORIES -->
+            <!-- HEADER -->
             <Grid Grid.Row="0"
-                  RowDefinitions="Auto,Auto"
-                  Padding="15,5,15,12">
+                  Padding="18,14"
+                  ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                  ColumnSpacing="15">
 
-                <Label Text="Your circles"
-                       FontSize="15"
-                       FontAttributes="Bold"
-                       TextColor="White"
-                       Margin="2,0,0,10"/>
+                <Border WidthRequest="43"
+                        HeightRequest="43"
+                        BackgroundColor="#6C35D9"
+                        Stroke="#A98AFF"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 14">
+                    <Label Text="Z"
+                           FontSize="29"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Border>
 
-                <CollectionView Grid.Row="1"
-                                ItemsSource="{Binding Stories}"
-                                HeightRequest="105"
-                                SelectionMode="None">
+                <VerticalStackLayout Grid.Column="1"
+                                     Spacing="0"
+                                     VerticalOptions="Center">
+                    <Label Text="ZENOVA"
+                           FontSize="21"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           CharacterSpacing="2"/>
+                    <Label Text="Connect. Create. Belong."
+                           FontSize="10"
+                           TextColor="#C2B4E5"/>
+                </VerticalStackLayout>
 
-                    <CollectionView.ItemsLayout>
-                        <LinearItemsLayout Orientation="Horizontal"
-                                           ItemSpacing="15"/>
-                    </CollectionView.ItemsLayout>
+                <Button Grid.Column="2"
+                        Text="+"
+                        FontSize="25"
+                        BackgroundColor="Transparent"
+                        TextColor="#C6A5FF"
+                        Padding="3"
+                        Clicked="OnPlusClicked"/>
+
+                <Button Grid.Column="3"
+                        Text="♧"
+                        FontSize="21"
+                        BackgroundColor="Transparent"
+                        TextColor="White"
+                        Padding="3"
+                        Clicked="OnAlertClicked"/>
+
+                <Button Grid.Column="4"
+                        Text="➤"
+                        FontSize="21"
+                        BackgroundColor="Transparent"
+                        TextColor="White"
+                        Padding="3"
+                        Clicked="OnMessagesClicked"/>
+            </Grid>
+
+            <!-- MAIN FEED -->
+            <Grid Grid.Row="1"
+                  RowDefinitions="Auto,Auto,*">
+
+                <!-- STORIES -->
+                <Grid Grid.Row="0"
+                      RowDefinitions="Auto,Auto"
+                      Padding="15,5,15,12">
+
+                    <Label Text="Your circles"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           Margin="2,0,0,10"/>
+
+                    <CollectionView Grid.Row="1"
+                                    ItemsSource="{Binding Stories}"
+                                    HeightRequest="105"
+                                    SelectionMode="None">
+
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Horizontal"
+                                               ItemSpacing="15"/>
+                        </CollectionView.ItemsLayout>
+
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <VerticalStackLayout WidthRequest="65"
+                                                     Spacing="6"
+                                                     HorizontalOptions="Center">
+
+                                    <Border WidthRequest="62"
+                                            HeightRequest="62"
+                                            Stroke="#A66BFF"
+                                            StrokeThickness="2"
+                                            StrokeShape="RoundRectangle 31"
+                                            Padding="3">
+                                        <Border BackgroundColor="#30204F"
+                                                Stroke="#6541A0"
+                                                StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 28">
+                                            <Label Text="{Binding Initials}"
+                                                   FontSize="18"
+                                                   FontAttributes="Bold"
+                                                   TextColor="White"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"/>
+                                        </Border>
+                                    </Border>
+
+                                    <Label Text="{Binding Name}"
+                                           FontSize="10"
+                                           TextColor="#D8D0EC"
+                                           HorizontalTextAlignment="Center"
+                                           LineBreakMode="TailTruncation"/>
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+
+                <!-- FEED SWITCH -->
+                <Grid Grid.Row="1"
+                      Padding="15,8"
+                      ColumnDefinitions="*,*"
+                      ColumnSpacing="10">
+
+                    <Border BackgroundColor="#7047B5"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 13">
+                        <Button x:Name="ForYouButton"
+                                Text="For You"
+                                BackgroundColor="Transparent"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                Clicked="OnForYouClicked"/>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            BackgroundColor="#33294F"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 13">
+                        <Button x:Name="FollowingButton"
+                                Text="Following"
+                                BackgroundColor="Transparent"
+                                TextColor="#C8BEDF"
+                                Clicked="OnFollowingClicked"/>
+                    </Border>
+                </Grid>
+
+                <!-- POSTS -->
+                <CollectionView x:Name="FeedCollectionView"
+                                Grid.Row="2"
+                                ItemsSource="{Binding FilteredPosts}"
+                                SelectionMode="None"
+                                Scrolled="OnFeedScrolled">
+
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Padding="30"
+                                             Spacing="12"
+                                             VerticalOptions="Center">
+                            <Label Text="✦"
+                                   FontSize="42"
+                                   TextColor="#A66BFF"
+                                   HorizontalTextAlignment="Center"/>
+                            <Label Text="Your space is waiting"
+                                   TextColor="White"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"/>
+                            <Label Text="Be the first to share something with the Zenova community."
+                                   TextColor="#C2B4E5"
+                                   HorizontalTextAlignment="Center"/>
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
 
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
-                            <VerticalStackLayout WidthRequest="65"
-                                                 Spacing="6"
-                                                 HorizontalOptions="Center">
 
-                                <Border WidthRequest="62"
-                                        HeightRequest="62"
-                                        Stroke="#A66BFF"
-                                        StrokeThickness="2"
-                                        StrokeShape="RoundRectangle 31"
-                                        Padding="3">
-                                    <Border BackgroundColor="#30204F"
-                                            Stroke="#6541A0"
-                                            StrokeThickness="1"
-                                            StrokeShape="RoundRectangle 28">
-                                        <Label Text="{Binding Initials}"
-                                               FontSize="18"
-                                               FontAttributes="Bold"
-                                               TextColor="White"
-                                               HorizontalOptions="Center"
-                                               VerticalOptions="Center"/>
-                                    </Border>
-                                </Border>
-
-                                <Label Text="{Binding Name}"
-                                       FontSize="10"
-                                       TextColor="#D8D0EC"
-                                       HorizontalTextAlignment="Center"
-                                       LineBreakMode="TailTruncation"/>
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </Grid>
-
-            <!-- FEED SWITCH -->
-            <Grid Grid.Row="1"
-                  Padding="15,8"
-                  ColumnDefinitions="*,*"
-                  ColumnSpacing="10">
-
-                <Border BackgroundColor="#7047B5"
-                        Stroke="#A98AFF"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 13">
-                    <Button x:Name="ForYouButton"
-                            Text="For You"
-                            BackgroundColor="Transparent"
-                            TextColor="White"
-                            FontAttributes="Bold"
-                            Clicked="OnForYouClicked"/>
-                </Border>
-
-                <Border Grid.Column="1"
-                        BackgroundColor="#211A3A"
-                        Stroke="#51416F"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 13">
-                    <Button x:Name="FollowingButton"
-                            Text="Following"
-                            BackgroundColor="Transparent"
-                            TextColor="#C8BEDF"
-                            Clicked="OnFollowingClicked"/>
-                </Border>
-            </Grid>
-
-            <!-- POSTS -->
-            <CollectionView x:Name="FeedCollectionView"
-                            Grid.Row="2"
-                            ItemsSource="{Binding FilteredPosts}"
-                            SelectionMode="None"
-                            Scrolled="OnFeedScrolled">
-
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="30"
-                                         Spacing="12"
-                                         VerticalOptions="Center">
-                        <Label Text="✦"
-                               FontSize="42"
-                               TextColor="#A66BFF"
-                               HorizontalTextAlignment="Center"/>
-                        <Label Text="Your space is waiting"
-                               TextColor="White"
-                               FontSize="20"
-                               FontAttributes="Bold"
-                               HorizontalTextAlignment="Center"/>
-                        <Label Text="Be the first to share something with the Zenova community."
-                               TextColor="#A99ACF"
-                               HorizontalTextAlignment="Center"/>
-                    </VerticalStackLayout>
-                </CollectionView.EmptyView>
-
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="13,7"
-                                Padding="14"
-                                BackgroundColor="#B21D1735"
-                                Stroke="#554F3C75"
-                                StrokeThickness="1"
-                                StrokeShape="RoundRectangle 20">
-
-                            <VerticalStackLayout Spacing="13">
+                            <!-- BORDERLESS POST -->
+                            <VerticalStackLayout
+                                Margin="8,12"
+                                Padding="10"
+                                Spacing="15">
 
                                 <!-- AUTHOR -->
-                                <Grid ColumnDefinitions="45,*,Auto"
-                                      ColumnSpacing="10">
+                                <Grid ColumnDefinitions="48,*,Auto"
+                                      ColumnSpacing="12">
 
-                                    <Border WidthRequest="43"
-                                            HeightRequest="43"
+                                    <Border WidthRequest="46"
+                                            HeightRequest="46"
                                             BackgroundColor="#7047B5"
-                                            Stroke="#A98AFF"
-                                            StrokeThickness="1"
-                                            StrokeShape="RoundRectangle 22">
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 23">
                                         <Label Text="{Binding AuthorInitials}"
                                                TextColor="White"
                                                FontAttributes="Bold"
+                                               FontSize="16"
                                                HorizontalOptions="Center"
                                                VerticalOptions="Center"/>
                                     </Border>
@@ -217,302 +224,294 @@
                                         <Label Text="{Binding AuthorHandle}"
                                                TextColor="White"
                                                FontAttributes="Bold"
-                                               FontSize="14"/>
+                                               FontSize="15"/>
                                         <Label Text="{Binding MetaText}"
-                                               TextColor="#A99ACF"
-                                               FontSize="11"/>
+                                               TextColor="#C2B4E5"
+                                               FontSize="12"/>
                                     </VerticalStackLayout>
 
                                     <Label Grid.Column="2"
                                            Text="•••"
                                            TextColor="#C6A5FF"
-                                           FontSize="20"
+                                           FontSize="21"
                                            VerticalOptions="Center"/>
                                 </Grid>
 
                                 <!-- POST TEXT -->
                                 <Label Text="{Binding BodyText}"
                                        IsVisible="{Binding HasBody}"
-                                       TextColor="#F5F1FF"
-                                       FontSize="15"
+                                       TextColor="#FFFFFF"
+                                       FontSize="17"
                                        LineBreakMode="WordWrap"/>
 
                                 <!-- QUOTE -->
                                 <Border IsVisible="{Binding IsQuote}"
-                                        BackgroundColor="#33294F"
-                                        Stroke="#9365D5"
-                                        StrokeThickness="1"
+                                        BackgroundColor="#55294F"
+                                        StrokeThickness="0"
                                         StrokeShape="RoundRectangle 15"
-                                        Padding="15">
+                                        Padding="17">
                                     <Label Text="{Binding QuoteText}"
                                            TextColor="White"
-                                           FontSize="17"
+                                           FontSize="18"
                                            FontAttributes="Italic"/>
                                 </Border>
 
-                                <!-- POST IMAGE -->
-                                <Border IsVisible="{Binding HasImage}"
-                                        Stroke="#594A78"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 15"
-                                        Padding="0">
-
-                                    <Image Source="{Binding PostImage}"
-                                           Aspect="AspectFill"
-                                           HeightRequest="350"
-                                           WidthRequest="350"/>
-                                </Border>
+                                <!-- LARGER POST IMAGE -->
+                                <Image Source="{Binding PostImage}"
+                                       IsVisible="{Binding HasImage}"
+                                       Aspect="AspectFill"
+                                       HeightRequest="420"
+                                       HorizontalOptions="Fill"
+                                       BackgroundColor="#211A3A"/>
 
                                 <!-- POST ACTIONS -->
                                 <Grid ColumnDefinitions="Auto,Auto,Auto,*"
-                                      ColumnSpacing="17">
+                                      ColumnSpacing="20">
 
                                     <Button Text="{Binding LikeButtonText}"
                                             CommandParameter="{Binding .}"
                                             Clicked="OnLikeClicked"
                                             BackgroundColor="Transparent"
                                             TextColor="#FF8AAE"
-                                            FontSize="13"
+                                            FontSize="14"
                                             Padding="0"/>
 
                                     <Label Grid.Column="1"
                                            Text="♡ Comment"
-                                           TextColor="#D4CBE8"
-                                           FontSize="13"
+                                           TextColor="#E0D8F0"
+                                           FontSize="14"
                                            VerticalOptions="Center"/>
 
                                     <Label Grid.Column="2"
                                            Text="↗ Share"
-                                           TextColor="#D4CBE8"
-                                           FontSize="13"
+                                           TextColor="#E0D8F0"
+                                           FontSize="14"
                                            VerticalOptions="Center"/>
 
                                     <Label Grid.Column="3"
                                            Text="✧"
                                            TextColor="#B58AFF"
-                                           FontSize="20"
+                                           FontSize="21"
                                            HorizontalTextAlignment="End"
                                            VerticalOptions="Center"/>
                                 </Grid>
 
                             </VerticalStackLayout>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-        </Grid>
-
-        <!-- BOTTOM NAVIGATION -->
-        <Border Grid.Row="2"
-                BackgroundColor="#E619142D"
-                Stroke="#554F3C75"
-                StrokeThickness="1"
-                Padding="4,5"
-                StrokeShape="RoundRectangle 22"
-                Margin="10,4,10,8">
-
-            <Grid ColumnDefinitions="*,*,*,*,*">
-
-                <Button Text="⌂"
-                        FontSize="25"
-                        BackgroundColor="Transparent"
-                        TextColor="#B78BFF"/>
-
-                <Button Grid.Column="1"
-                        Text="⌕"
-                        FontSize="26"
-                        BackgroundColor="Transparent"
-                        TextColor="#D7CDEB"
-                        Clicked="OnSearchClicked"/>
-
-                <Border Grid.Column="2"
-                        BackgroundColor="#7544D5"
-                        Stroke="#B58AFF"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 16"
-                        Margin="8,0">
-                    <Button Text="+"
-                            FontSize="27"
-                            BackgroundColor="Transparent"
-                            TextColor="White"
-                            Clicked="OnPlusClicked"/>
-                </Border>
-
-                <Button Grid.Column="3"
-                        Text="▣"
-                        FontSize="23"
-                        BackgroundColor="Transparent"
-                        TextColor="#D7CDEB"
-                        Clicked="OnReelsClicked"/>
-
-                <Button Grid.Column="4"
-                        Text="◉"
-                        FontSize="23"
-                        BackgroundColor="Transparent"
-                        TextColor="#D7CDEB"
-                        Clicked="OnProfileClicked"/>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
             </Grid>
-        </Border>
 
-        <!-- CREATE MENU OVERLAY -->
-        <Grid x:Name="CreateMenuOverlay"
-              Grid.RowSpan="3"
-              IsVisible="False"
-              ZIndex="100"
-              BackgroundColor="#99070716">
+            <!-- BOTTOM NAVIGATION -->
+            <Border Grid.Row="2"
+                    BackgroundColor="#E619142D"
+                    StrokeThickness="0"
+                    Padding="4,5"
+                    StrokeShape="RoundRectangle 22"
+                    Margin="10,4,10,8">
 
-            <Button BackgroundColor="Transparent"
-                    BorderWidth="0"
-                    Clicked="OnCreateMenuBackdropTapped"/>
+                <Grid ColumnDefinitions="*,*,*,*,*">
 
-            <Border HorizontalOptions="End"
-                    VerticalOptions="Start"
-                    Margin="0,76,18,0"
-                    WidthRequest="255"
-                    Padding="0"
-                    BackgroundColor="#F21A1530"
-                    Stroke="#806F55A8"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 22">
+                    <Button Text="⌂"
+                            FontSize="25"
+                            BackgroundColor="Transparent"
+                            TextColor="#B78BFF"/>
 
-                <VerticalStackLayout Spacing="0">
+                    <Button Grid.Column="1"
+                            Text="⌕"
+                            FontSize="26"
+                            BackgroundColor="Transparent"
+                            TextColor="#D7CDEB"
+                            Clicked="OnSearchClicked"/>
 
-                    <!-- POST -->
-                    <Grid Padding="16,15"
-                          ColumnDefinitions="46,*"
-                          ColumnSpacing="12">
-                        <Border WidthRequest="42"
-                                HeightRequest="42"
-                                BackgroundColor="#704D9D"
-                                Stroke="#A98AFF"
-                                StrokeShape="RoundRectangle 14">
-                            <Label Text="✎"
-                                   FontSize="24"
-                                   TextColor="White"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"/>
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1"
-                                             VerticalOptions="Center"
-                                             Spacing="2">
-                            <Label Text="Post"
-                                   FontSize="16"
-                                   FontAttributes="Bold"
-                                   TextColor="White"/>
-                            <Label Text="Share photos, thoughts and links"
-                                   FontSize="11"
-                                   TextColor="#BFB3DC"/>
-                        </VerticalStackLayout>
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnCreatePostClicked"/>
-                        </Grid.GestureRecognizers>
-                    </Grid>
+                    <Border Grid.Column="2"
+                            BackgroundColor="#7544D5"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 16"
+                            Margin="8,0">
+                        <Button Text="+"
+                                FontSize="27"
+                                BackgroundColor="Transparent"
+                                TextColor="White"
+                                Clicked="OnPlusClicked"/>
+                    </Border>
 
-                    <BoxView HeightRequest="1"
-                             Color="#443F315D"/>
+                    <Button Grid.Column="3"
+                            Text="▣"
+                            FontSize="23"
+                            BackgroundColor="Transparent"
+                            TextColor="#D7CDEB"
+                            Clicked="OnReelsClicked"/>
 
-                    <!-- STORY -->
-                    <Grid Padding="16,15"
-                          ColumnDefinitions="46,*"
-                          ColumnSpacing="12">
-                        <Border WidthRequest="42"
-                                HeightRequest="42"
-                                BackgroundColor="#704D9D"
-                                Stroke="#A98AFF"
-                                StrokeShape="RoundRectangle 14">
-                            <Label Text="◎"
-                                   FontSize="25"
-                                   TextColor="White"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"/>
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1"
-                                             VerticalOptions="Center"
-                                             Spacing="2">
-                            <Label Text="Story"
-                                   FontSize="16"
-                                   FontAttributes="Bold"
-                                   TextColor="White"/>
-                            <Label Text="Share a moment"
-                                   FontSize="11"
-                                   TextColor="#BFB3DC"/>
-                        </VerticalStackLayout>
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnCreateStoryClicked"/>
-                        </Grid.GestureRecognizers>
-                    </Grid>
-
-                    <BoxView HeightRequest="1"
-                             Color="#443F315D"/>
-
-                    <!-- REEL -->
-                    <Grid Padding="16,15"
-                          ColumnDefinitions="46,*"
-                          ColumnSpacing="12">
-                        <Border WidthRequest="42"
-                                HeightRequest="42"
-                                BackgroundColor="#704D9D"
-                                Stroke="#A98AFF"
-                                StrokeShape="RoundRectangle 14">
-                            <Label Text="▶"
-                                   FontSize="20"
-                                   TextColor="White"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"/>
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1"
-                                             VerticalOptions="Center"
-                                             Spacing="2">
-                            <Label Text="Reel"
-                                   FontSize="16"
-                                   FontAttributes="Bold"
-                                   TextColor="White"/>
-                            <Label Text="Create a short video"
-                                   FontSize="11"
-                                   TextColor="#BFB3DC"/>
-                        </VerticalStackLayout>
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnCreateReelClicked"/>
-                        </Grid.GestureRecognizers>
-                    </Grid>
-
-                    <BoxView HeightRequest="1"
-                             Color="#443F315D"/>
-
-                    <!-- NOTE -->
-                    <Grid Padding="16,15"
-                          ColumnDefinitions="46,*"
-                          ColumnSpacing="12">
-                        <Border WidthRequest="42"
-                                HeightRequest="42"
-                                BackgroundColor="#704D9D"
-                                Stroke="#A98AFF"
-                                StrokeShape="RoundRectangle 14">
-                            <Label Text="●"
-                                   FontSize="21"
-                                   TextColor="White"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"/>
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1"
-                                             VerticalOptions="Center"
-                                             Spacing="2">
-                            <Label Text="Note"
-                                   FontSize="16"
-                                   FontAttributes="Bold"
-                                   TextColor="White"/>
-                            <Label Text="Share a quick thought"
-                                   FontSize="11"
-                                   TextColor="#BFB3DC"/>
-                        </VerticalStackLayout>
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnCreateNoteClicked"/>
-                        </Grid.GestureRecognizers>
-                    </Grid>
-
-                </VerticalStackLayout>
+                    <Button Grid.Column="4"
+                            Text="◉"
+                            FontSize="23"
+                            BackgroundColor="Transparent"
+                            TextColor="#D7CDEB"
+                            Clicked="OnProfileClicked"/>
+                </Grid>
             </Border>
-        </Grid>
 
+            <!-- CREATE MENU OVERLAY -->
+            <Grid x:Name="CreateMenuOverlay"
+                  Grid.RowSpan="3"
+                  IsVisible="False"
+                  ZIndex="100"
+                  BackgroundColor="#99070716">
+
+                <Button BackgroundColor="Transparent"
+                        BorderWidth="0"
+                        Clicked="OnCreateMenuBackdropTapped"/>
+
+                <Border HorizontalOptions="End"
+                        VerticalOptions="Start"
+                        Margin="0,76,18,0"
+                        WidthRequest="255"
+                        Padding="0"
+                        BackgroundColor="#F21A1530"
+                        Stroke="#806F55A8"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 22">
+
+                    <VerticalStackLayout Spacing="0">
+
+                        <!-- POST -->
+                        <Grid Padding="16,15"
+                              ColumnDefinitions="46,*"
+                              ColumnSpacing="12">
+                            <Border WidthRequest="42"
+                                    HeightRequest="42"
+                                    BackgroundColor="#704D9D"
+                                    Stroke="#A98AFF"
+                                    StrokeShape="RoundRectangle 14">
+                                <Label Text="✎"
+                                       FontSize="24"
+                                       TextColor="White"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1"
+                                                 VerticalOptions="Center"
+                                                 Spacing="2">
+                                <Label Text="Post"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="White"/>
+                                <Label Text="Share photos, thoughts and links"
+                                       FontSize="11"
+                                       TextColor="#BFB3DC"/>
+                            </VerticalStackLayout>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCreatePostClicked"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+
+                        <BoxView HeightRequest="1"
+                                 Color="#443F315D"/>
+
+                        <!-- STORY -->
+                        <Grid Padding="16,15"
+                              ColumnDefinitions="46,*"
+                              ColumnSpacing="12">
+                            <Border WidthRequest="42"
+                                    HeightRequest="42"
+                                    BackgroundColor="#704D9D"
+                                    Stroke="#A98AFF"
+                                    StrokeShape="RoundRectangle 14">
+                                <Label Text="◎"
+                                       FontSize="25"
+                                       TextColor="White"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1"
+                                                 VerticalOptions="Center"
+                                                 Spacing="2">
+                                <Label Text="Story"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="White"/>
+                                <Label Text="Share a moment"
+                                       FontSize="11"
+                                       TextColor="#BFB3DC"/>
+                            </VerticalStackLayout>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCreateStoryClicked"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+
+                        <BoxView HeightRequest="1"
+                                 Color="#443F315D"/>
+
+                        <!-- REEL -->
+                        <Grid Padding="16,15"
+                              ColumnDefinitions="46,*"
+                              ColumnSpacing="12">
+                            <Border WidthRequest="42"
+                                    HeightRequest="42"
+                                    BackgroundColor="#704D9D"
+                                    Stroke="#A98AFF"
+                                    StrokeShape="RoundRectangle 14">
+                                <Label Text="▶"
+                                       FontSize="20"
+                                       TextColor="White"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1"
+                                                 VerticalOptions="Center"
+                                                 Spacing="2">
+                                <Label Text="Reel"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="White"/>
+                                <Label Text="Create a short video"
+                                       FontSize="11"
+                                       TextColor="#BFB3DC"/>
+                            </VerticalStackLayout>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCreateReelClicked"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+
+                        <BoxView HeightRequest="1"
+                                 Color="#443F315D"/>
+
+                        <!-- NOTE -->
+                        <Grid Padding="16,15"
+                              ColumnDefinitions="46,*"
+                              ColumnSpacing="12">
+                            <Border WidthRequest="42"
+                                    HeightRequest="42"
+                                    BackgroundColor="#704D9D"
+                                    Stroke="#A98AFF"
+                                    StrokeShape="RoundRectangle 14">
+                                <Label Text="●"
+                                       FontSize="21"
+                                       TextColor="White"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1"
+                                                 VerticalOptions="Center"
+                                                 Spacing="2">
+                                <Label Text="Note"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="White"/>
+                                <Label Text="Share a quick thought"
+                                       FontSize="11"
+                                       TextColor="#BFB3DC"/>
+                            </VerticalStackLayout>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCreateNoteClicked"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+        </Grid>
     </Grid>
 </ContentPage>
