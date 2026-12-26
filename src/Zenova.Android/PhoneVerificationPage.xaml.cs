@@ -107,6 +107,7 @@ public partial class PhoneVerificationPage : ContentPage
     private void SetBusy(bool busy)
     {
         _isBusy = busy;
+        LoadingOverlay.IsVisible = busy;
         VerifyButton.IsEnabled = !busy;
         ResendButton.IsEnabled = !busy;
         VerifyButton.Text = busy ? "Please wait..." : "Verify and Continue";
