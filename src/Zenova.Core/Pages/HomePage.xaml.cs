@@ -286,11 +286,12 @@ public partial class HomePage : ContentPage
         object? sender,
         EventArgs e)
     {
-        ForYouButton.BackgroundColor =
-            Color.FromArgb("#6C5CE7");
+        ForYouIndicator.IsVisible = true;
+        FollowingIndicator.IsVisible = false;
 
-        FollowingButton.BackgroundColor =
-            Color.FromArgb("#292449");
+        ForYouButton.TextColor = Colors.White;
+        FollowingButton.TextColor =
+            Color.FromArgb("#C8BEDF");
 
         await LoadPostsAsync();
     }
@@ -300,11 +301,12 @@ public partial class HomePage : ContentPage
         object? sender,
         EventArgs e)
     {
-        FollowingButton.BackgroundColor =
-            Color.FromArgb("#6C5CE7");
+        FollowingIndicator.IsVisible = true;
+        ForYouIndicator.IsVisible = false;
 
-        ForYouButton.BackgroundColor =
-            Color.FromArgb("#292449");
+        FollowingButton.TextColor = Colors.White;
+        ForYouButton.TextColor =
+            Color.FromArgb("#C8BEDF");
 
         await DisplayAlert(
             "Following",
