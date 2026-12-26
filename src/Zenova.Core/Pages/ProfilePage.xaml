@@ -58,6 +58,10 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <Button Text="▤  View posts and tagged"
+                        FontSize="15" BackgroundColor="#211A3A"
+                        TextColor="White" CornerRadius="13" HeightRequest="52"
+                        Clicked="OnMyContentClicked"/>
                 <Button Text="⚙  Settings" FontSize="15" BackgroundColor="#211A3A"
                         TextColor="White" CornerRadius="13" HeightRequest="52"
                         Clicked="OnSettingsClicked"/>
