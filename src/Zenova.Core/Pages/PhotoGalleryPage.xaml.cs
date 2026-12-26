@@ -36,15 +36,29 @@ public partial class PhotoGalleryPage : ContentPage
 
         try
         {
+            var continueToPermission = await DisplayAlert(
+                "Allow photo access",
+                "Zenova needs access to your photos so you can browse, preview and share images. Android will let you choose the level of access.",
+                "Continue",
+                "Not now");
+
+            if (!continueToPermission)
+                return;
+
             var permission =
                 await Permissions.RequestAsync<Permissions.Photos>();
 
-            if (permission != PermissionStatus.Granted)
+            if (permission != PermissionStatus.Granted &&
+                permission != PermissionStatus.Limited)
             {
-                await DisplayAlert(
-                    "Permission required",
-                    "Allow Zenova to access photos in your phone settings.",
-                    "OK");
+                var openSettings = await DisplayAlert(
+                    "Photo access is needed",
+                    "To show photos in Zenova, allow photo access in your phone's app settings.",
+                    "Open Settings",
+                    "Cancel");
+
+                if (openSettings)
+                    AppInfo.ShowSettingsUI();
 
                 return;
             }
@@ -53,7 +67,6 @@ public partial class PhotoGalleryPage : ContentPage
                 throw new InvalidOperationException(
                     "Photo gallery service is unavailable.");
 
-            LoadingOverlay.IsVisible = true;
             LoadingOverlay.IsVisible = true;
             var photos = await _galleryService.GetPhotosAsync();
 
