@@ -380,10 +380,7 @@ public partial class HomePage : ContentPage
         object? sender,
         EventArgs e)
     {
-        await DisplayAlert(
-            "Search",
-            "Search will be connected next.",
-            "OK");
+        await Navigation.PushAsync(new SearchPage());
     }
 
     // BOTTOM REELS
