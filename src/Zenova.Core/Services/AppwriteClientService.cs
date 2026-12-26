@@ -41,6 +41,19 @@ public sealed partial class AppwriteClientService
         public DateTime CreatedAtUtc { get; init; }
     }
 
+    public sealed class NotificationRecord
+    {
+        public string NotificationId { get; init; } = "";
+        public string ActorId { get; init; } = "";
+        public string ActorName { get; init; } = "";
+        public string Type { get; init; } = "";
+        public string Title { get; init; } = "";
+        public string Body { get; init; } = "";
+        public string RelatedId { get; init; } = "";
+        public DateTime CreatedAtUtc { get; init; }
+        public bool IsRead { get; init; }
+    }
+
     public sealed class MessageRecord
     {
         public string MessageId { get; init; } = "";
@@ -986,6 +999,72 @@ public sealed partial class AppwriteClientService
         return result;
     }
 
+    // ---------------- NOTIFICATIONS AND COMMENTS ----------------
+
+    public async Task CreateNotificationAsync(string recipientId, string type, string title, string body, string relatedId = "")
+    {
+        if (string.IsNullOrWhiteSpace(recipientId)) return;
+        var actor = await GetCurrentUserAsync();
+        if (actor == null || actor.Value.UserId == recipientId) return;
+        string preferenceKey = type switch
+        {
+            "message" => "zenova_notify_messages",
+            "comment" => "zenova_notify_comments",
+            "like" => "zenova_notify_likes",
+            _ => ""
+        };
+        if (preferenceKey.Length == 0 || !Preferences.Default.Get(preferenceKey, true)) return;
+        string actorName = string.IsNullOrWhiteSpace(actor.Value.Name) ? actor.Value.Email : actor.Value.Name;
+        using var response = await SendAsync(HttpMethod.Post,
+            $"/tablesdb/{DatabaseId}/tables/notifications/rows",
+            new
+            {
+                rowId = Guid.NewGuid().ToString("N"),
+                data = new { recipientId, actorId = actor.Value.UserId, actorName, type, title, body, relatedId, createdAt = DateTime.UtcNow.ToString("O"), isRead = false },
+                permissions = new[] { $"read(\"user:{recipientId}\")", $"update(\"user:{recipientId}\")", $"delete(\"user:{recipientId}\")" }
+            }, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+    }
+
+    public async Task<List<NotificationRecord>> GetNotificationsAsync(int limit = 100)
+    {
+        var me = await GetCurrentUserAsync();
+        if (me == null) throw new InvalidOperationException("Please sign in again.");
+        string query = Uri.EscapeDataString(JsonSerializer.Serialize(new { method = "equal", attribute = "recipientId", values = new[] { me.Value.UserId } }));
+        using var response = await SendAsync(HttpMethod.Get, $"/tablesdb/{DatabaseId}/tables/notifications/rows?limit={Math.Clamp(limit, 1, 100)}&queries[]={query}", null, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var result = new List<NotificationRecord>();
+        if (doc.RootElement.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var row in rows.EnumerateArray())
+            {
+                var data = row.TryGetProperty("data", out var d) ? d : row;
+                DateTime.TryParse(ReadString(data, "createdAt"), null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var created);
+                result.Add(new NotificationRecord { NotificationId = ReadString(row, "$id"), ActorId = ReadString(data, "actorId"), ActorName = ReadString(data, "actorName"), Type = ReadString(data, "type"), Title = ReadString(data, "title"), Body = ReadString(data, "body"), RelatedId = ReadString(data, "relatedId"), CreatedAtUtc = created.ToUniversalTime(), IsRead = ReadBool(data, "isRead") });
+            }
+        }
+        return result.OrderByDescending(n => n.CreatedAtUtc).ToList();
+    }
+
+    public async Task MarkNotificationReadAsync(string notificationId)
+    {
+        using var response = await SendAsync(HttpMethod.Patch, $"/tablesdb/{DatabaseId}/tables/notifications/rows/{Uri.EscapeDataString(notificationId)}", new { data = new { isRead = true } }, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+    }
+
+    public async Task AddCommentAsync(string postId, string postAuthorId, string commentText)
+    {
+        if (string.IsNullOrWhiteSpace(commentText)) return;
+        var me = await GetCurrentUserAsync();
+        if (me == null) throw new InvalidOperationException("Please sign in again.");
+        string authorName = string.IsNullOrWhiteSpace(me.Value.Name) ? me.Value.Email : me.Value.Name;
+        using var response = await SendAsync(HttpMethod.Post, $"/tablesdb/{DatabaseId}/tables/comments/rows",
+            new { rowId = Guid.NewGuid().ToString("N"), data = new { postId, postAuthorId, authorId = me.Value.UserId, authorName, commentText = commentText.Trim(), createdAt = DateTime.UtcNow.ToString("O") }, permissions = new[] { "read(\"users\")", $"update(\"user:{me.Value.UserId}\")", $"delete(\"user:{me.Value.UserId}\")" } }, true);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException(await ReadErrorAsync(response));
+        await CreateNotificationAsync(postAuthorId, "comment", $"{authorName} commented on your post", commentText.Trim(), postId);
+    }
+
     // ---------------- MESSAGES ----------------
 
     public async Task SendMessageAsync(
@@ -1038,6 +1117,9 @@ public sealed partial class AppwriteClientService
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException(
                 await ReadErrorAsync(response));
+
+        string senderName = string.IsNullOrWhiteSpace(user.Value.Name) ? user.Value.Email : user.Value.Name;
+        await CreateNotificationAsync(recipientId, "message", $"New message from {senderName}", messageText.Trim());
     }
 
     public async Task<List<MessageRecord>> GetRecentMessagesAsync(
