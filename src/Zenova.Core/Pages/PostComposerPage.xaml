@@ -2,6 +2,7 @@
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Zenova.Core.Controls;assembly=Zenova.Core"
     x:Class="Zenova.Core.Pages.PostComposerPage"
     Title="Create Post"
     BackgroundColor="#0B0920">
@@ -102,5 +103,27 @@
                 Clicked="OnPublishClicked"/>
         </Grid>
 
+
+        <Grid x:Name="LoadingOverlay"
+              IsVisible="False"
+              ZIndex="500"
+              BackgroundColor="#E60B0920">
+            <VerticalStackLayout
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                WidthRequest="300"
+                Spacing="12">
+                <controls:ShimmerView HeightRequest="270"/>
+                <ActivityIndicator IsRunning="True"
+                                   Color="#BDA9FF"
+                                   HorizontalOptions="Center"/>
+                <Label Text="Please wait..."
+                       TextColor="White"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>
     </Grid>
 </ContentPage>
