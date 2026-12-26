@@ -137,33 +137,36 @@
                     </CollectionView>
                 </Grid>
 
-                <!-- FEED SWITCH -->
+                <!-- BORDERLESS FEED SWITCH -->
                 <Grid Grid.Row="1"
                       Padding="15,8"
                       ColumnDefinitions="*,*"
                       ColumnSpacing="10">
 
-                    <Border BackgroundColor="#7047B5"
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 13">
-                        <Button x:Name="ForYouButton"
-                                Text="For You"
-                                BackgroundColor="Transparent"
-                                TextColor="White"
-                                FontAttributes="Bold"
-                                Clicked="OnForYouClicked"/>
-                    </Border>
+                    <Button x:Name="ForYouButton"
+                            Text="For You"
+                            BackgroundColor="#7047B5"
+                            TextColor="White"
+                            FontSize="20"
+                            FontAttributes="Bold"
+                            HeightRequest="54"
+                            CornerRadius="0"
+                            BorderWidth="0"
+                            Padding="10,8"
+                            Clicked="OnForYouClicked"/>
 
-                    <Border Grid.Column="1"
+                    <Button x:Name="FollowingButton"
+                            Grid.Column="1"
+                            Text="Following"
                             BackgroundColor="#33294F"
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 13">
-                        <Button x:Name="FollowingButton"
-                                Text="Following"
-                                BackgroundColor="Transparent"
-                                TextColor="#C8BEDF"
-                                Clicked="OnFollowingClicked"/>
-                    </Border>
+                            TextColor="#C8BEDF"
+                            FontSize="20"
+                            FontAttributes="Bold"
+                            HeightRequest="54"
+                            CornerRadius="0"
+                            BorderWidth="0"
+                            Padding="10,8"
+                            Clicked="OnFollowingClicked"/>
                 </Grid>
 
                 <!-- POSTS -->
@@ -264,34 +267,42 @@
                                        HorizontalOptions="Fill"
                                        BackgroundColor="#211A3A"/>
 
-                                <!-- POST ACTIONS -->
+                                <!-- LARGER POST ACTIONS -->
                                 <Grid ColumnDefinitions="Auto,Auto,Auto,*"
-                                      ColumnSpacing="20">
+                                      ColumnSpacing="18"
+                                      Margin="0,5,0,4">
 
                                     <Button Text="{Binding LikeButtonText}"
                                             CommandParameter="{Binding .}"
                                             Clicked="OnLikeClicked"
                                             BackgroundColor="Transparent"
                                             TextColor="#FF8AAE"
-                                            FontSize="14"
-                                            Padding="0"/>
+                                            FontSize="18"
+                                            FontAttributes="Bold"
+                                            Padding="5,8"
+                                            HeightRequest="48"
+                                            BorderWidth="0"/>
 
                                     <Label Grid.Column="1"
-                                           Text="♡ Comment"
-                                           TextColor="#E0D8F0"
-                                           FontSize="14"
-                                           VerticalOptions="Center"/>
+                                           Text="♡  Comment"
+                                           TextColor="#FFFFFF"
+                                           FontSize="18"
+                                           FontAttributes="Bold"
+                                           VerticalOptions="Center"
+                                           Padding="5,8"/>
 
                                     <Label Grid.Column="2"
-                                           Text="↗ Share"
-                                           TextColor="#E0D8F0"
-                                           FontSize="14"
-                                           VerticalOptions="Center"/>
+                                           Text="↗  Share"
+                                           TextColor="#FFFFFF"
+                                           FontSize="18"
+                                           FontAttributes="Bold"
+                                           VerticalOptions="Center"
+                                           Padding="5,8"/>
 
                                     <Label Grid.Column="3"
                                            Text="✧"
                                            TextColor="#B58AFF"
-                                           FontSize="21"
+                                           FontSize="23"
                                            HorizontalTextAlignment="End"
                                            VerticalOptions="Center"/>
                                 </Grid>
