@@ -51,7 +51,7 @@ public sealed class MenuPage : ContentPage
             ("▥","Creator Dashboard", async () => await Navigation.PushAsync(new CreatorDashboardPage())),
             ("✉","Messages", async () => await Navigation.PushAsync(new MessagesPage(null, null))),
             ("◉","Groups", () => Coming("Groups")),
-            ("♧","Friends", () => Coming("Friends")),
+            ("♧","Find friends", async () => await Navigation.PushAsync(new SearchPage())),
             ("▶","Reels", () => Coming("Reels")),
             ("▣","Marketplace", () => Coming("Marketplace")),
             ("✦","Zenova AI", () => Coming("Zenova AI")),
