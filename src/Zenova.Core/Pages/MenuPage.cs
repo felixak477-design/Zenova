@@ -110,7 +110,7 @@ public sealed class MenuPage : ContentPage
     private static Button MakeRow(string icon, string title, string subtitle) => new()
     {
         Text = $"{icon}   {title}\n      {subtitle}", FontSize = 15,
-        HorizontalTextAlignment = TextAlignment.Start, BackgroundColor = Color.FromArgb("#211A3A"),
+        BackgroundColor = Color.FromArgb("#211A3A"),
         TextColor = Colors.White, CornerRadius = 14, Padding = new Thickness(14, 12), Margin = new Thickness(0, 10, 0, 0)
     };
 
