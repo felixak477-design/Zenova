@@ -139,34 +139,56 @@
 
                 <!-- BORDERLESS FEED SWITCH -->
                 <Grid Grid.Row="1"
-                      Padding="15,8"
+                      Padding="15,5,15,8"
+                      RowDefinitions="Auto,4"
                       ColumnDefinitions="*,*"
                       ColumnSpacing="10">
 
                     <Button x:Name="ForYouButton"
+                            Grid.Row="0"
                             Text="For You"
-                            BackgroundColor="#7047B5"
+                            BackgroundColor="Transparent"
                             TextColor="White"
                             FontSize="20"
                             FontAttributes="Bold"
-                            HeightRequest="54"
+                            HeightRequest="44"
                             CornerRadius="0"
                             BorderWidth="0"
-                            Padding="10,8"
+                            Padding="10,4"
                             Clicked="OnForYouClicked"/>
 
                     <Button x:Name="FollowingButton"
+                            Grid.Row="0"
                             Grid.Column="1"
                             Text="Following"
-                            BackgroundColor="#33294F"
+                            BackgroundColor="Transparent"
                             TextColor="#C8BEDF"
                             FontSize="20"
                             FontAttributes="Bold"
-                            HeightRequest="54"
+                            HeightRequest="44"
                             CornerRadius="0"
                             BorderWidth="0"
-                            Padding="10,8"
+                            Padding="10,4"
                             Clicked="OnFollowingClicked"/>
+
+                    <BoxView x:Name="ForYouIndicator"
+                             Grid.Row="1"
+                             Grid.Column="0"
+                             WidthRequest="34"
+                             HeightRequest="3"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center"
+                             Color="#A66BFF"/>
+
+                    <BoxView x:Name="FollowingIndicator"
+                             Grid.Row="1"
+                             Grid.Column="1"
+                             WidthRequest="34"
+                             HeightRequest="3"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center"
+                             Color="#A66BFF"
+                             IsVisible="False"/>
                 </Grid>
 
                 <!-- POSTS -->
