@@ -92,6 +92,9 @@ public sealed class NotificationPreferencesPage : ContentPage
     public NotificationPreferencesPage(Func<Task> saved)
     {
         _saved = saved;
+        _messages.IsToggled = Preferences.Default.Get("zenova_notify_messages", true);
+        _comments.IsToggled = Preferences.Default.Get("zenova_notify_comments", true);
+        _likes.IsToggled = Preferences.Default.Get("zenova_notify_likes", true);
         Title = "Notification preferences";
         BackgroundColor = Color.FromArgb("#0B0920");
         var heading = new Label { Text = "Choose your notifications", FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Colors.White };
