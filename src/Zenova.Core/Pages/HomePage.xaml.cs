@@ -50,6 +50,8 @@ public partial class HomePage : ContentPage
             return;
         }
 
+        LoadingOverlay.IsVisible = true;
+
         try
         {
             var posts = await _appwrite.GetPostsAsync();
@@ -114,6 +116,10 @@ public partial class HomePage : ContentPage
                 "Feed error",
                 ex.Message,
                 "OK");
+        }
+        finally
+        {
+            LoadingOverlay.IsVisible = false;
         }
     }
 
