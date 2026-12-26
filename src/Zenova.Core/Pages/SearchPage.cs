@@ -88,7 +88,7 @@ public sealed class SearchPage : ContentPage
             foreach (var post in posts)
             {
                 var card = new VerticalStackLayout { Spacing = 7, Padding = 12 };
-                var author = new Label { Text = post.AuthorName, TextColor = Color.White, FontAttributes = FontAttributes.Bold };
+                var author = new Label { Text = post.AuthorName, TextColor = Colors.White, FontAttributes = FontAttributes.Bold };
                 var open = new TapGestureRecognizer();
                 open.Tapped += async (_, _) => await Navigation.PushAsync(new PublicProfilePage(post.AuthorId));
                 author.GestureRecognizers.Add(open);
