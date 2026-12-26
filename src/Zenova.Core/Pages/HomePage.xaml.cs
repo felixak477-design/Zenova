@@ -46,7 +46,7 @@ public partial class HomePage : ContentPage
     }
 
     // LOAD POSTS QUICKLY: render text/cards first, then fetch images in background.
-    private async Task LoadPostsAsync(bool showOverlay = true)
+    private async Task LoadPostsAsync(bool showOverlay = true, bool followingOnly = false)
     {
         if (_appwrite == null || _isLoadingFeed) return;
 
@@ -56,6 +56,11 @@ public partial class HomePage : ContentPage
         try
         {
             var posts = await _appwrite.GetPostsAsync();
+            if (followingOnly)
+            {
+                var followingIds = await _appwrite.GetFollowingUserIdsAsync();
+                posts = posts.Where(p => followingIds.Contains(p.AuthorId)).ToList();
+            }
 
             var loadedPosts = posts.Select(item => new FeedPostItem
             {
@@ -294,7 +299,7 @@ public partial class HomePage : ContentPage
         FollowingButton.TextColor =
             Color.FromArgb("#C8BEDF");
 
-        // Switching tabs only changes the selected feed state; do not reload the data.
+        await LoadPostsAsync(showOverlay: false, followingOnly: false);
     }
 
     // FOLLOWING
@@ -309,10 +314,7 @@ public partial class HomePage : ContentPage
         ForYouButton.TextColor =
             Color.FromArgb("#C8BEDF");
 
-        await DisplayAlert(
-            "Following",
-            "The Following feed will be connected when the follow system is implemented.",
-            "OK");
+        await LoadPostsAsync(showOverlay: true, followingOnly: true);
     }
 
     // FEED SCROLL
@@ -338,6 +340,12 @@ public partial class HomePage : ContentPage
             await Navigation.PushModalAsync(
                 new PostImageViewerPage(post.PostImage));
         }
+    }
+
+    private async void OnAuthorTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is string userId && !string.IsNullOrWhiteSpace(userId))
+            await Navigation.PushAsync(new PublicProfilePage(userId));
     }
 
     // LIKE POST
