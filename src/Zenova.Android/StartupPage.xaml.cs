@@ -110,14 +110,14 @@ public partial class StartupPage : ContentPage
 
                     _isNavigating = true;
 
-                    await MainThread.InvokeOnMainThreadAsync(
-                        () =>
-                        {
-                            Application.Current!
-                                .Windows[0].Page =
-                                new NavigationPage(
-                                    new AuthPage());
-                        });
+                    await MainThread.InvokeOnMainThreadAsync(async () =>
+                    {
+                        // StartupPage is already hosted inside the app's
+                        // NavigationPage. Push AuthPage onto that same stack
+                        // instead of replacing Window.Page during startup.
+                        if (Navigation is not null)
+                            await Navigation.PushAsync(new AuthPage());
+                    });
 
                     return;
                 }
