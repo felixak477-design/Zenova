@@ -55,8 +55,13 @@ public sealed class SettingsPage : ContentPage
                 Padding = new Thickness(16, 12),
                 HeightRequest = 64
             };
-            button.Clicked += async (_, _) => await parent.DisplayAlert(item.Title,
-                "This setting is planned for a future Zenova update.", "OK");
+            button.Clicked += async (_, _) =>
+            {
+                var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+                if (page != null)
+                    await page.DisplayAlert(item.Title,
+                        "This setting is planned for a future Zenova update.", "OK");
+            };
             parent.Children.Add(button);
         }
     }
