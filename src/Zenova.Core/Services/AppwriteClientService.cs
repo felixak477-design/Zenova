@@ -934,6 +934,17 @@ public sealed partial class AppwriteClientService
         };
     }
 
+    public async Task<HashSet<string>> GetFollowingUserIdsAsync()
+    {
+        var me = await GetCurrentUserAsync();
+        if (me == null) throw new InvalidOperationException("Please sign in again.");
+        var rows = await GetFollowRowsAsync();
+        return rows.Where(r => ReadString(r, "followerId") == me.Value.UserId)
+            .Select(r => ReadString(r, "followingId"))
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
     public async Task<FollowStatus> ToggleFollowAsync(string otherUserId)
     {
         var me = await GetCurrentUserAsync();
