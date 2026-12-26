@@ -43,22 +43,18 @@ public partial class HomePage : ContentPage
     {
         if (_appwrite == null)
         {
-            await DisplayAlert(
-                "Connection",
-                "Appwrite service is not available.",
-                "OK");
+            await DisplayAlert("Connection", "Appwrite service is not available.", "OK");
             return;
         }
 
         LoadingOverlay.IsVisible = true;
+        var loadingStarted = DateTime.UtcNow;
 
         try
         {
             var posts = await _appwrite.GetPostsAsync();
 
-            var loadedPosts = new List<FeedPostItem>();
-
-            foreach (var item in posts)
+            var loadedPosts = await Task.WhenAll(posts.Select(async item =>
             {
                 ImageSource? postImage = null;
 
@@ -66,12 +62,8 @@ public partial class HomePage : ContentPage
                 {
                     try
                     {
-                        byte[] imageBytes =
-                            await _appwrite.GetPostImageBytesAsync(
-                                item.MediaFileId);
-
-                        postImage = ImageSource.FromStream(
-                            () => new MemoryStream(imageBytes));
+                        byte[] imageBytes = await _appwrite.GetPostImageBytesAsync(item.MediaFileId);
+                        postImage = ImageSource.FromStream(() => new MemoryStream(imageBytes));
                     }
                     catch
                     {
@@ -79,46 +71,43 @@ public partial class HomePage : ContentPage
                     }
                 }
 
-                loadedPosts.Add(new FeedPostItem
+                return new FeedPostItem
                 {
                     PostId = item.PostId,
                     AuthorId = item.AuthorId,
-                    AuthorHandle = "@" +
-                        item.AuthorName.Replace(" ", ""),
+                    AuthorHandle = "@" + item.AuthorName.Replace(" ", ""),
                     AuthorInitials = GetInitials(item.AuthorName),
-                    MetaText = item.CreatedAtUtc.ToLocalTime()
-                        .ToString("dd MMM • HH:mm"),
+                    MetaText = item.CreatedAtUtc.ToLocalTime().ToString("dd MMM • HH:mm"),
                     BodyText = item.Caption,
                     QuoteText = item.QuoteText ?? "",
-                    IsQuote = !string.IsNullOrWhiteSpace(
-                        item.QuoteText),
+                    IsQuote = !string.IsNullOrWhiteSpace(item.QuoteText),
                     ImageUrl = item.MediaUrl,
                     MediaFileId = item.MediaFileId,
                     PostImage = postImage,
                     TopicTag = item.TopicTag
-                });
-            }
+                };
+            }));
 
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
                 FilteredPosts.Clear();
-
                 foreach (var post in loadedPosts)
                     FilteredPosts.Add(post);
 
-                _currentVisiblePost =
-                    FilteredPosts.FirstOrDefault();
+                _currentVisiblePost = FilteredPosts.FirstOrDefault();
             });
         }
         catch (Exception ex)
         {
-            await DisplayAlert(
-                "Feed error",
-                ex.Message,
-                "OK");
+            await DisplayAlert("Feed error", ex.Message, "OK");
         }
         finally
         {
+            var elapsed = DateTime.UtcNow - loadingStarted;
+            var remaining = TimeSpan.FromMilliseconds(1500) - elapsed;
+            if (remaining > TimeSpan.Zero)
+                await Task.Delay(remaining);
+
             LoadingOverlay.IsVisible = false;
         }
     }
