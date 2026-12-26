@@ -9,16 +9,32 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UserAppTheme = AppTheme.Unspecified; // Always follow the phone's system appearance.
         RequestedThemeChanged += OnRequestedThemeChanged;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
         _navigationPage = new NavigationPage(new StartupPage());
-        _navigationPage.Pushed += (_, e) => ApplyThemeToPage(e.Page);
-        _navigationPage.Popped += (_, e) => ApplyThemeToPage(e.Page);
-        ApplyThemeToPage(_navigationPage);
+        _navigationPage.Pushed += (_, e) =>
+        {
+            e.Page.Loaded += (_, _) => ApplyThemeToPage(e.Page);
+            ApplyThemeToPage(e.Page);
+        };
+        _navigationPage.Popped += (_, e) =>
+        {
+            e.Page.Loaded += (_, _) => ApplyThemeToPage(e.Page);
+            ApplyThemeToPage(e.Page);
+        };
 
+        _navigationPage.Loaded += (_, _) =>
+        {
+            ApplyThemeToPage(_navigationPage);
+            if (_navigationPage.CurrentPage is not null)
+                ApplyThemeToPage(_navigationPage.CurrentPage);
+        };
+
+        ApplyThemeToPage(_navigationPage);
         return new Window(_navigationPage);
     }
 
@@ -26,15 +42,15 @@ public partial class App : Application
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            if (_navigationPage is not null)
-                ApplyThemeToPage(_navigationPage);
+            if (_navigationPage is null) return;
+            ApplyThemeToPage(_navigationPage);
+            if (_navigationPage.CurrentPage is not null)
+                ApplyThemeToPage(_navigationPage.CurrentPage);
         });
     }
 
     private void ApplyThemeToPage(Page page)
     {
         ZenovaTheme.Apply(page, RequestedTheme);
-        if (page is NavigationPage navigation && navigation.CurrentPage is not null)
-            ZenovaTheme.Apply(navigation.CurrentPage, RequestedTheme);
     }
 }
