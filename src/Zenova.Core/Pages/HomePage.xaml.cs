@@ -362,14 +362,9 @@ public partial class HomePage : ContentPage
     }
 
     // NOTIFICATIONS
-    private async void OnAlertClicked(
-        object? sender,
-        EventArgs e)
+    private async void OnNotificationsClicked(object? sender, EventArgs e)
     {
-        await DisplayAlert(
-            "Alerts",
-            "Notifications will appear here.",
-            "OK");
+        await Navigation.PushAsync(new NotificationsPage());
     }
 
     // MESSAGES
