@@ -13,6 +13,8 @@ public partial class HomePage : ContentPage
     private readonly AppwriteClientService? _appwrite;
     private FeedPostItem? _currentVisiblePost;
     private FileResult? _selectedPostImage;
+    private bool _hasLoadedInitialFeed;
+    private bool _isLoadingFeed;
 
     public ObservableCollection<FeedPostItem> FilteredPosts { get; } = new();
 
@@ -35,67 +37,50 @@ public partial class HomePage : ContentPage
             .Handler?.MauiContext?.Services
             .GetService<AppwriteClientService>();
 
-        Loaded += async (_, _) => await LoadPostsAsync();
+        Loaded += async (_, _) =>
+        {
+            if (_hasLoadedInitialFeed) return;
+            _hasLoadedInitialFeed = true;
+            await LoadPostsAsync(showOverlay: false);
+        };
     }
 
-    // LOAD POSTS AND THEIR IMAGES
-    private async Task LoadPostsAsync()
+    // LOAD POSTS QUICKLY: render text/cards first, then fetch images in background.
+    private async Task LoadPostsAsync(bool showOverlay = true)
     {
-        if (_appwrite == null)
-        {
-            await DisplayAlert("Connection", "Appwrite service is not available.", "OK");
-            return;
-        }
+        if (_appwrite == null || _isLoadingFeed) return;
 
-        LoadingOverlay.IsVisible = true;
-        var loadingStarted = DateTime.UtcNow;
+        _isLoadingFeed = true;
+        if (showOverlay) LoadingOverlay.IsVisible = true;
 
         try
         {
             var posts = await _appwrite.GetPostsAsync();
 
-            var loadedPosts = await Task.WhenAll(posts.Select(async item =>
+            var loadedPosts = posts.Select(item => new FeedPostItem
             {
-                ImageSource? postImage = null;
-
-                if (!string.IsNullOrWhiteSpace(item.MediaFileId))
-                {
-                    try
-                    {
-                        byte[] imageBytes = await _appwrite.GetPostImageBytesAsync(item.MediaFileId);
-                        postImage = ImageSource.FromStream(() => new MemoryStream(imageBytes));
-                    }
-                    catch
-                    {
-                        // Keep the post visible if its image fails.
-                    }
-                }
-
-                return new FeedPostItem
-                {
-                    PostId = item.PostId,
-                    AuthorId = item.AuthorId,
-                    AuthorHandle = "@" + item.AuthorName.Replace(" ", ""),
-                    AuthorInitials = GetInitials(item.AuthorName),
-                    MetaText = item.CreatedAtUtc.ToLocalTime().ToString("dd MMM • HH:mm"),
-                    BodyText = item.Caption,
-                    QuoteText = item.QuoteText ?? "",
-                    IsQuote = !string.IsNullOrWhiteSpace(item.QuoteText),
-                    ImageUrl = item.MediaUrl,
-                    MediaFileId = item.MediaFileId,
-                    PostImage = postImage,
-                    TopicTag = item.TopicTag
-                };
-            }));
+                PostId = item.PostId,
+                AuthorId = item.AuthorId,
+                AuthorHandle = "@" + item.AuthorName.Replace(" ", ""),
+                AuthorInitials = GetInitials(item.AuthorName),
+                MetaText = item.CreatedAtUtc.ToLocalTime().ToString("dd MMM • HH:mm"),
+                BodyText = item.Caption,
+                QuoteText = item.QuoteText ?? "",
+                IsQuote = !string.IsNullOrWhiteSpace(item.QuoteText),
+                ImageUrl = item.MediaUrl,
+                MediaFileId = item.MediaFileId,
+                TopicTag = item.TopicTag
+            }).ToList();
 
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
                 FilteredPosts.Clear();
-                foreach (var post in loadedPosts)
-                    FilteredPosts.Add(post);
-
+                foreach (var post in loadedPosts) FilteredPosts.Add(post);
                 _currentVisiblePost = FilteredPosts.FirstOrDefault();
             });
+
+            // Image downloads no longer delay showing the feed.
+            _ = LoadPostImagesInBackgroundAsync(loadedPosts);
         }
         catch (Exception ex)
         {
@@ -103,25 +88,40 @@ public partial class HomePage : ContentPage
         }
         finally
         {
-            var elapsed = DateTime.UtcNow - loadingStarted;
-            var remaining = TimeSpan.FromMilliseconds(1500) - elapsed;
-            if (remaining > TimeSpan.Zero)
-                await Task.Delay(remaining);
-
             LoadingOverlay.IsVisible = false;
+            _isLoadingFeed = false;
         }
+    }
+
+    private async Task LoadPostImagesInBackgroundAsync(IReadOnlyList<FeedPostItem> posts)
+    {
+        if (_appwrite == null) return;
+
+        await Task.WhenAll(posts.Where(p => !string.IsNullOrWhiteSpace(p.MediaFileId)).Select(async post =>
+        {
+            try
+            {
+                byte[] bytes = await _appwrite.GetPostImageBytesAsync(post.MediaFileId!);
+                var source = ImageSource.FromStream(() => new MemoryStream(bytes));
+                await MainThread.InvokeOnMainThreadAsync(() => post.PostImage = source);
+            }
+            catch
+            {
+                // Keep text and the rest of the feed visible if an image cannot load.
+            }
+        }));
     }
 
     // HOME TAB: refresh the feed and replay its loading animation
     private async void OnHomeClicked(object? sender, EventArgs e)
     {
-        await LoadPostsAsync();
+        await LoadPostsAsync(showOverlay: true);
     }
 
     // REFRESH AFTER PUBLISHING
     public async Task RefreshPostsAsync()
     {
-        await LoadPostsAsync();
+        await LoadPostsAsync(showOverlay: true);
     }
 
     private static string GetInitials(string name)
@@ -294,7 +294,7 @@ public partial class HomePage : ContentPage
         FollowingButton.TextColor =
             Color.FromArgb("#C8BEDF");
 
-        await LoadPostsAsync();
+        // Switching tabs only changes the selected feed state; do not reload the data.
     }
 
     // FOLLOWING
@@ -425,7 +425,18 @@ public class FeedPostItem : INotifyPropertyChanged
 
     public string? ImageUrl { get; set; }
     public string? MediaFileId { get; set; }
-    public ImageSource? PostImage { get; set; }
+    private ImageSource? _postImage;
+    public ImageSource? PostImage
+    {
+        get => _postImage;
+        set
+        {
+            if (_postImage == value) return;
+            _postImage = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasImage));
+        }
+    }
 
     public string TopicTag { get; set; } = "All";
 
